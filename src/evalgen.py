@@ -105,12 +105,12 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.manual_seed(seed)
-    tok = AutoTokenizer.from_pretrained(model_id)
+    tok = AutoTokenizer.from_pretrained(model_id, trust_remote_code=True)
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=torch.float16, attn_implementation="sdpa").cuda().eval()
+        model_id, torch_dtype=torch.float16, attn_implementation="sdpa", trust_remote_code=True).cuda().eval()
     idx = list(range(len(probs)))
     if shard:
         k, m = shard
