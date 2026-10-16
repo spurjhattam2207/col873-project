@@ -6,6 +6,7 @@ Kept in one file on purpose: the kaggle kernel gets this file pasted into it.
 """
 import argparse
 import ast
+import gc
 import json
 import os
 import subprocess
@@ -117,23 +118,42 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
         idx = idx[k::m]
     idx.sort(key=lambda i: len(probs[i]["prompt"]))
     out = {}
+    peak = [0.0]
     new_tokens, t0 = 0, time.time()
-    nan_seen = False
-    for b in range(0, len(idx), bs):
-        chunk = idx[b:b + bs]
+    def run_chunk(chunk):
+        nonlocal new_tokens
         enc = tok([probs[i]["prompt"] for i in chunk], return_tensors="pt", padding=True).to("cuda")
-        with torch.no_grad():
-            g = model.generate(**enc, do_sample=temp > 0, temperature=temp or None, top_p=0.95 if temp > 0 else None,
-                               max_new_tokens=max_new, num_return_sequences=n, stop_strings=stop,
-                               tokenizer=tok, pad_token_id=tok.pad_token_id, output_scores=False)
+        g = None
+        try:
+            with torch.no_grad():
+                g = model.generate(**enc, do_sample=temp > 0, temperature=temp or None,
+                                   top_p=0.95 if temp > 0 else None, max_new_tokens=max_new,
+                                   num_return_sequences=n, stop_strings=stop, tokenizer=tok,
+                                   pad_token_id=tok.pad_token_id)
+        except torch.OutOfMemoryError:
+            pass  # retry below, outside the except block so the traceback lets go of the tensors
+        if g is None:
+            del enc
+            gc.collect()
+            torch.cuda.empty_cache()
+            if len(chunk) == 1:
+                raise RuntimeError(f"OOM on a single problem {probs[chunk[0]]['id']}")
+            h = len(chunk) // 2
+            run_chunk(chunk[:h])
+            run_chunk(chunk[h:])
+            return
         gen = g[:, enc["input_ids"].shape[1]:]
         texts = tok.batch_decode(gen, skip_special_tokens=True)
         for r, i in enumerate(chunk):
             out[i] = [cut_at_stop(t, stop) for t in texts[r * n:(r + 1) * n]]
-        # tokens actually produced = up to and including first pad/eos
         new_tokens += int((gen != tok.pad_token_id).sum())
+        peak[0] = max(peak[0], torch.cuda.max_memory_allocated() / 2**30)
+
+    for b in range(0, len(idx), bs):
+        run_chunk(idx[b:b + bs])
     dt = time.time() - t0
-    return out, dict(seconds=dt, new_tokens=new_tokens, tok_per_s=new_tokens / max(dt, 1e-9))
+    return out, dict(seconds=dt, new_tokens=new_tokens, tok_per_s=new_tokens / max(dt, 1e-9),
+                     peak_gib=peak[0])
 
 
 def main(argv=None):
