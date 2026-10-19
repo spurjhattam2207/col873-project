@@ -1,0 +1,57 @@
+# What CodeTracer's code does, versus what the paper says
+
+Read from third_party/CodeTracer (public repo, TimeLovercc/CodeTracer). Line
+refs are to that copy. Things marked CHECK still need a run to confirm.
+
+## Head and watermark rule
+- The "policy network" (CodeModel, src/watermark/models.py) is a 6-layer
+  transformer, d_model 512, over a window of the last `context_width` raw token
+  ids (2 in the shipped scripts), with a 96k-wide output layer plus one switch
+  logit. About 100M parameters, most of it the embedding and output matrices.
+- At inference the green list is the top gamma*|V| tokens of the head's own
+  logits (coderl.py, CodeMixin._get_greenlist_ids). No key, no hashing. The
+  switch (sigmoid > 0.5) decides whether a position is watermarked at all.
+- Detection reruns the same head over the retokenized text and counts tokens in
+  its top half, only at positions where the switch fires.
+
+## SFT stage
+- Trains the head to imitate the frozen LM: cross entropy on the true next
+  token (label smoothing 0.1) plus a switch target = 1 where the LM's
+  entropy >= 1.2 (sft_trainer.py compute_loss). The `alpha_distill` flag is
+  accepted but compute_loss has no distillation term.
+- The dataset code stores a full vocab-sized teacher logit vector for every
+  distinct n-gram (sft/data.py). At 96k floats each that is the memory trap; the
+  loss never uses it, so our own version keeps ids and entropy only.
+- README trains on HumanEval itself (`--task_name humaneval`). The course spec
+  says MBPP-train, we follow the spec. CHECK: how much of the paper's HumanEval
+  result depends on seeing HumanEval in SFT.
+
+## RL stage
+- Gradient reaches the head through straight-through estimators: a hard top-k
+  mask over (head logits + Gumbel noise) with the softmax gradient, and the same
+  for the switch (WatermarkedModel.forward). The bias is added to the LM logits
+  (delta 2.0), so the policy log-prob sees the head only through that bias.
+- Memory: the full forward builds several (batch x length x 96k) float tensors
+  (noise, mask, softmax, bias). On a 15 GB T4 that forces micro-batches of a few
+  sequences. The paper used an A100.
+- Their trainer sits on a pinned trl / deepspeed / vllm stack (requirements.txt)
+  that is unlikely to install on Kaggle's image. We write a small GRPO loop of
+  our own for the head only and cite theirs as the reference.
+
+## Reward details
+- watermark_detection_reward clips z/2 into [0, 1] (rewards.py). Every sample
+  with z >= 2 gets the same reward while the detection threshold default is 4,
+  and the paper text uses other saturation values. CHECK on real rollouts:
+  whether the reward saturates early and stops pushing z up.
+- Detection runs on code extracted from the completion and retokenized, so a
+  rename or a reformat changes the 2-token contexts the head sees.
+
+## Why the null may be off (hypothesis, to test in the audit)
+Green = top half of a head trained by cross entropy to predict code. Natural
+code is, by construction, mostly made of tokens a code LM ranks high, so human
+code should land in the green half more than gamma of the time and z on human
+code should sit above 0. A keyed random split (KGW) has no such bias: on our
+cached OpenCoder generations and the canonical solutions, KGW z has mean about 0
+and sd 1.0 to 1.2 (scripts/null_kgw.py, 16 Oct), and about 0.5% of samples cross
+z=4 without n-gram dedupe, 0% with it. Same measurement on the trained head is
+the audit still to do.

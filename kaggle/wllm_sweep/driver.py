@@ -2,7 +2,7 @@
 
 # ---- WLLM (green/red, Kirchenbauer) on HumanEval, delta sweep, opencoder ----
 # SMOKE flips to a 20 problem, 2 delta run
-SMOKE = True
+SMOKE = False
 
 
 def kernel_main():
