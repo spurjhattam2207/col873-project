@@ -19,6 +19,9 @@ HE_STOP = ["\nclass", "\ndef", "\n#", "\n@", "\nprint", "\nif", "\n```", "<file_
 MBPP_STOP = ["\nclass", "\nassert", '\n"""', "\nprint", "\nif", "\n<|/", "\n```"]
 
 
+LAST_VOCAB = None  # output vocab of the last model loaded, the watermark needs it
+
+
 def load_task(name, limit=None):
     from datasets import load_dataset
     if name == "humaneval":
@@ -102,7 +105,7 @@ def summarize(res, syn):
                 pass1=100.0 * sum(flat) / len(flat), syntax_err=100.0 * sum(sflat) / len(sflat))
 
 
-def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=None):
+def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=None, make_processors=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
     torch.manual_seed(seed)
@@ -110,8 +113,10 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
     tok.padding_side = "left"
     if tok.pad_token is None:
         tok.pad_token = tok.eos_token
+    global LAST_VOCAB
     model = AutoModelForCausalLM.from_pretrained(
         model_id, torch_dtype=torch.float16, attn_implementation="sdpa", trust_remote_code=True).cuda().eval()
+    LAST_VOCAB = model.get_output_embeddings().weight.shape[0]
     idx = list(range(len(probs)))
     if shard:
         k, m = shard
@@ -129,7 +134,8 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
                 g = model.generate(**enc, do_sample=temp > 0, temperature=temp or None,
                                    top_p=0.95 if temp > 0 else None, max_new_tokens=max_new,
                                    num_return_sequences=n, stop_strings=stop, tokenizer=tok,
-                                   pad_token_id=tok.pad_token_id)
+                                   pad_token_id=tok.pad_token_id,
+                                   logits_processor=make_processors() if make_processors else None)
         except torch.OutOfMemoryError:
             pass  # retry below, outside the except block so the traceback lets go of the tensors
         if g is None:
