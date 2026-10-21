@@ -158,6 +158,9 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
     for b in range(0, len(idx), bs):
         run_chunk(idx[b:b + bs])
     dt = time.time() - t0
+    del model
+    gc.collect()
+    torch.cuda.empty_cache()
     return out, dict(seconds=dt, new_tokens=new_tokens, tok_per_s=new_tokens / max(dt, 1e-9),
                      peak_gib=peak[0])
 
