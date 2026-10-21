@@ -46,6 +46,18 @@ refs are to that copy. Things marked CHECK still need a run to confirm.
 - Detection runs on code extracted from the completion and retokenized, so a
   rename or a reformat changes the 2-token contexts the head sees.
 
+## Detector details (coderl.py, CodeDetector)
+- Only n-grams whose switch exceeds `switch_threshold` are scored, so T in the
+  z-score is the number of switched positions, not the number of tokens. Which
+  positions are switched depends on the context alone, no key.
+- Repeated n-grams are counted every time unless `ignore_repeated_ngrams` is set
+  and it defaults to False. KGW's z on our cache goes from sd 1.2 to 0.9 when
+  repeats are dropped, so this matters for the null. CHECK which setting the
+  paper's numbers used.
+- z = (green - gamma*T) / sqrt(T*gamma*(1-gamma)), the usual one-proportion form.
+- A text shorter than context_width+1 tokens is marked invalid and given reward 0
+  in training.
+
 ## Why the null may be off (hypothesis, to test in the audit)
 Green = top half of a head trained by cross entropy to predict code. Natural
 code is, by construction, mostly made of tokens a code LM ranks high, so human
