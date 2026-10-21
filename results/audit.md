@@ -80,3 +80,25 @@ cached OpenCoder generations and the canonical solutions, KGW z has mean about 0
 and sd 1.0 to 1.2 (scripts/null_kgw.py, 16 Oct), and about 0.5% of samples cross
 z=4 without n-gram dedupe, 0% with it. Same measurement on the trained head is
 the audit still to do.
+
+## SFT head as a detector, measured (21 Oct)
+Head SFT'd on MBPP-train canonical code plus OpenCoder samples (54.6k distinct
+3-grams, 118M parameters, context 2), best epoch 9 of 40 by validation loss
+(scripts/sft_local.py, curve in NOTES.md). On the 10% held-out split of n-grams:
+- next-token top-1 accuracy 16.5%, val CE 5.7. Weak LM, as expected from 2 tokens.
+- the true next token lies in the head's top half (gamma 0.5) **98.4%** of the time.
+  A calibrated green list would give 50%. So before any RL, held-out human code
+  scores about 98% green wherever the switch fires, and z grows like sqrt(T): at
+  T=100 switched tokens that is z of about 9.6 on ordinary code.
+- the switch has held-out AUROC 0.82 against "LM entropy >= 1.2" (accuracy 0.84
+  looks bad only because 85% of positions are negatives). It fires on 19% of
+  positions.
+- overfitting is fast: train loss 0.75 against val 1.43 by epoch 40, val loss
+  minimum at epoch 9. The head memorises 3-gram to token on a small set.
+
+Consequence: at the end of SFT the head is useless as a detector, AUROC near 0.5
+against any natural code. Everything the paper's detector achieves has to come
+from the RL stage pushing the green set away from the tokens a code LM already
+prefers while delta pulls watermarked samples toward it. How much separation is
+left on human code after RL is the question the null audit answers on the
+trained head. KGW by comparison sits at 50% by construction (results/wllm_humaneval.md).
