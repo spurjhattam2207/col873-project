@@ -38,6 +38,19 @@ refs are to that copy. Things marked CHECK still need a run to confirm.
   that is unlikely to install on Kaggle's image. We write a small GRPO loop of
   our own for the head only and cite theirs as the reference.
 
+## Rollout / training noise mismatch (toy check, 21 Oct)
+As far as I can read it, the rollout samples under one draw of Gumbel noise
+(or none) and the training forward recomputes log-probs under a fresh draw, so
+the policy gradient is taken for a different green set than the one that
+produced the sample. On a toy LM (vocab 40, 5 seeds, 120 GRPO steps, reward =
+detector z, tests/test_headwm.py and a throwaway diagnostic) mean z gain was:
+fresh noise in the loss pass 0.19 (3 of 5 seeds up), no noise 0.35 (3 of 5),
+noise replayed from the rollout 0.64 (all 5 up). Our GRPO loop replays the noise
+(headwm.gumbel_at keyed by seed and position). CHECK on the real model that this
+holds, and keep fresh-noise as an ablation row since it is closest to the repo.
+Also: the switch is clamped to [-3, 3] before the sigmoid, so a switch logit at
+or beyond +-3 gets zero gradient (we hit this initialising at exactly 3).
+
 ## Reward details
 - watermark_detection_reward clips z/2 into [0, 1] (rewards.py). Every sample
   with z >= 2 gets the same reward while the detection threshold default is 4,
