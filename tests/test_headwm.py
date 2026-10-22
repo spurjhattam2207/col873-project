@@ -94,3 +94,12 @@ def test_grpo_with_replayed_noise_raises_z():
     gains = [b - a for a, b in (train_toy(s) for s in range(3))]
     assert sum(gains) / len(gains) > 0.4, gains
     assert min(gains) > 0.0, gains
+
+
+def test_start_offset_matches_full_scoring():
+    table, head = toy()
+    head.eval()
+    ids = torch.randint(0, 40, (14,))
+    full = W.biased_logprobs(table[ids[:-1]], head, ids, noise=False)
+    tail = W.biased_logprobs(table[ids[:-1]][5:], head, ids, noise=False, start=5)
+    assert torch.allclose(full[5:], tail, atol=1e-5)

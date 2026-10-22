@@ -72,9 +72,10 @@ class HeadProcessor:
     Gumbel noise keyed by (seed, position), the stochastic policy that training replays.
     Without it the green set is the plain top-k, which is what the detector uses."""
 
-    def __init__(self, head, gamma=0.5, delta=2.0, thr=0.5, noise_seeds=None):
+    def __init__(self, head, gamma=0.5, delta=2.0, thr=0.5, noise_seeds=None, prompt_len=1):
         self.head, self.gamma, self.delta, self.thr = head, gamma, delta, thr
         self.noise_seeds = noise_seeds
+        self.prompt_len = prompt_len  # padded prompt length of the batch, so noise is keyed by generation step
 
     @torch.no_grad()
     def __call__(self, input_ids, scores):
@@ -85,7 +86,7 @@ class HeadProcessor:
         lg, sw = self.head(ids.to(next(self.head.parameters()).device))
         k = max(1, int(self.head.vocab * self.gamma))
         if self.noise_seeds is not None:
-            pos = input_ids.shape[1] - 1
+            pos = input_ids.shape[1] - self.prompt_len
             lg = lg + torch.stack([gumbel_at(sd, pos, lg.shape[-1], lg.device) for sd in self.noise_seeds])
         kth = lg.topk(k, dim=-1).values[:, -1:]
         mask = (lg >= kth).to(scores.dtype) * (torch.sigmoid(sw) > self.thr).to(scores.dtype)[:, None]
@@ -94,10 +95,12 @@ class HeadProcessor:
         return scores
 
 
-def biased_logprobs(lm_logits, head, ids, gamma=0.5, delta=2.0, thr=0.5, temp=1.0, noise=True, seed=None):
-    """Log-probs of ids[1:] under the head-biased LM, with STE gradients into the head.
+def biased_logprobs(lm_logits, head, ids, gamma=0.5, delta=2.0, thr=0.5, temp=1.0, noise=True, seed=None,
+                    start=0):
+    """Log-probs of ids[start+1 : start+L+1] under the head-biased LM, with STE gradients into the head.
 
-    lm_logits: (L, V) frozen LM logits for positions 0..L-1 (predicting ids[1:]).
+    lm_logits: (L, V) frozen LM logits for positions start..start+L-1. With start = prompt_len - 1
+    this scores exactly the generated tokens; the noise at row j is keyed by j, the generation step.
     Mirrors CodeTracer's WatermarkedModel.forward: hard top-k mask over head logits plus
     Gumbel noise, softmax gradient through it, and a clamped switch with its own STE.
     """
@@ -105,8 +108,8 @@ def biased_logprobs(lm_logits, head, ids, gamma=0.5, delta=2.0, thr=0.5, temp=1.
     L = lm_logits.shape[0]
     # position j of the LM predicts ids[j+1]; the head predicts the same token from the C
     # tokens ending at j, i.e. ids[j-C+1 .. j]
-    padded = torch.cat([torch.zeros(C - 1, dtype=ids.dtype, device=ids.device), ids[:L]])
-    W = padded.unfold(0, C, 1)[:L].to(lm_logits.device)
+    padded = torch.cat([torch.zeros(C - 1, dtype=ids.dtype, device=ids.device), ids[:start + L]])
+    W = padded.unfold(0, C, 1)[start:start + L].to(lm_logits.device)
     hl, sw = head(W)
     if noise and seed is not None:
         hl = hl + torch.stack([gumbel_at(seed, j, hl.shape[-1], hl.device) for j in range(L)])
@@ -124,7 +127,7 @@ def biased_logprobs(lm_logits, head, ids, gamma=0.5, delta=2.0, thr=0.5, temp=1.
     full = torch.zeros(L, V, device=lm_logits.device, dtype=mask.dtype)
     full[:, :mask.shape[-1]] = mask
     logits = lm_logits.float() + delta * full
-    return torch.log_softmax(logits, -1).gather(1, ids[1:L + 1, None]).squeeze(1)
+    return torch.log_softmax(logits, -1).gather(1, ids[start + 1:start + L + 1, None].to(logits.device)).squeeze(1)
 
 
 def grpo_loss(logps, advantages, lengths=None):
