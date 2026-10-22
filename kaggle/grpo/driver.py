@@ -1,14 +1,14 @@
 
 
 # ---- GRPO for the watermark head on MBPP-train (CodeTracer-lite, our own loop; see src/headwm.py) ----
-SMOKE = True
-STEPS = 8 if SMOKE else 200
+SMOKE = False
+STEPS = 8 if SMOKE else 300
 P_PER_STEP, G = 4, 8            # prompts per step, rollouts per prompt
 MAX_NEW = 384
 GAMMA, DELTA, THR = 0.5, 2.0, 0.5
-LR = 2e-5
+LR = 5e-5
 SFT_EPOCHS = 1 if SMOKE else 9
-MAX_SECONDS = 8 * 60 if SMOKE else 11 * 3600
+MAX_SECONDS = 8 * 60 if SMOKE else 4 * 3600
 CKPT_EVERY = 4 if SMOKE else 25
 OUT = "/kaggle/working"
 
