@@ -102,3 +102,11 @@ from the RL stage pushing the green set away from the tokens a code LM already
 prefers while delta pulls watermarked samples toward it. How much separation is
 left on human code after RL is the question the null audit answers on the
 trained head. KGW by comparison sits at 50% by construction (results/wllm_humaneval.md).
+
+
+## RL head as a detector, measured (23 Oct)
+
+See results/grpo_run1.md: after 300 GRPO steps the head gives mean z 9.6 on HumanEval human
+solutions and an FPR of 100% at z > 4 (69% on MBPP). The reward z on watermarked rollouts
+(4.65) matches the z of unwatermarked MBPP code, so the reward gain is calibration drift, not
+watermark signal.
