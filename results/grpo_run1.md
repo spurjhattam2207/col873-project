@@ -33,3 +33,23 @@ separate watermarked from unwatermarked text. At threshold 4 the false positive 
 code is 100% (HumanEval) and 69% (MBPP). Cause: the green list is the head's own top half, and a
 head trained to predict code tokens has the likely next token in its top half whatever the
 sampler did; the reward measures z but never compares against text sampled without the bias.
+
+## Detection of watermarked generations (scripts/eval_head_det.py, kernel col873-head-eval)
+
+Generated with the step-300 head at delta 2 (plain top-k green list, temp 0.2, n=5), detected on
+the first sample per problem; negatives are the cached base-model samples and the human solutions.
+Bootstrap 95% CI over problems.
+
+| benchmark | pass@1 wm / base | AUROC vs model negatives | AUROC vs human | TPR@1% FPR | mean z wm / model / human |
+|---|---|---|---|---|---|
+| HumanEval | 66.1 / 66.6 | 0.498 [0.486, 0.510] | 0.513 [0.496, 0.531] | 0.012 | 9.75 / 9.80 / 9.62 |
+| MBPP-test | 55.5 / 55.5 | 0.502 [0.491, 0.514] | 0.430 [0.408, 0.453] | 0.006 | 4.86 / 4.90 / 5.24 |
+
+Result: AUROC is chance. Pass@1 does not move either, which is the tell: the bias changes
+nothing about what is sampled. Mechanism: the head's top half already holds the LM's likely
+tokens, so adding delta to it leaves the sampling distribution almost unchanged, and z is just
+"how code-like is this text". GRPO raised z by making the switch fire more (T 5 to 31) and by
+making green lists agree with the LM more; both raise z on every piece of code equally.
+This is a negative result for the reward as written (z of the watermarked sample alone), not yet
+for CodeTracer as published; their reward and detector may differ in ways we did not reproduce
+(see results/audit.md for what we could and could not check).
