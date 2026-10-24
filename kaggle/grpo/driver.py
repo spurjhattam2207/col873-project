@@ -1,12 +1,14 @@
 
 
 # ---- GRPO for the watermark head on MBPP-train (CodeTracer-lite, our own loop; see src/headwm.py) ----
-SMOKE = False
-STEPS = 8 if SMOKE else 300
+SMOKE = True
+STEPS = 8 if SMOKE else 250
 P_PER_STEP, G = 4, 8            # prompts per step, rollouts per prompt
 MAX_NEW = 384
 GAMMA, DELTA, THR = 0.5, 2.0, 0.5
 LR = 5e-5
+CONTRAST = True                 # reward the z of the watermarked sample over z of unbiased samples
+G_REF = 4                       # unbiased rollouts per prompt used as the reference
 SFT_EPOCHS = 1 if SMOKE else 9
 MAX_SECONDS = 8 * 60 if SMOKE else 4 * 3600
 CKPT_EVERY = 4 if SMOKE else 25
@@ -80,6 +82,21 @@ def kernel_main():
                             max_new_tokens=MAX_NEW, num_return_sequences=G, stop_strings=stop, tokenizer=tok,
                             pad_token_id=pad_id, logits_processor=LogitsProcessorList([proc]))
         gen = g[:, Lp_pad:]
+        zref = [0.0] * len(pick)
+        if CONTRAST:
+            with torch.no_grad():
+                gr = lm.generate(**enc, do_sample=True, temperature=1.0, top_p=1.0, top_k=0,
+                                 max_new_tokens=MAX_NEW, num_return_sequences=G_REF, stop_strings=stop,
+                                 tokenizer=tok, pad_token_id=pad_id)[:, Lp_pad:]
+            for pi in range(len(pick)):
+                zs_ = []
+                for r in range(pi * G_REF, (pi + 1) * G_REF):
+                    n_ = int((gr[r] != pad_id).sum())
+                    c_ = cut_at_stop(tok.decode(gr[r][:n_], skip_special_tokens=True), stop)
+                    ids_ = tok(c_, add_special_tokens=False)["input_ids"]
+                    zs_.append(detect(head, ids_, GAMMA, THR)["z"] if parses(c_) else 0.0)
+                zref[pi] = sum(zs_) / len(zs_)
+            del gr
         t_gen = time.time() - ts
 
         rows = []
@@ -92,8 +109,10 @@ def kernel_main():
             pr = parses(comp)
             ids = tok(comp, add_special_tokens=False)["input_ids"]
             dz = detect(head, ids, GAMMA, THR) if pr else dict(z=0.0, T=0, green=0)
-            rows.append(dict(n=n, ok=ok, parses=pr, z=dz["z"], T=dz["T"],
-                             reward=float(ok) + (min(max(dz["z"] / 4.0, 0.0), 1.0) if pr else 0.0)))
+            ex = dz["z"] - zref[pi]  # excess over unbiased text from the same prompt
+            zterm = min(max(ex / 4.0, -1.0), 1.0) if CONTRAST else min(max(dz["z"] / 4.0, 0.0), 1.0)
+            rows.append(dict(n=n, ok=ok, parses=pr, z=dz["z"], T=dz["T"], zex=ex,
+                             reward=float(ok) + (zterm if pr else 0.0)))
         rew = [x["reward"] for x in rows]
         adv = group_advantages(rew, G).cuda()
 
@@ -119,7 +138,8 @@ def kernel_main():
             opt.step()
         rec = dict(step=step + 1, reward=sum(rew) / len(rew), pass_=sum(x["ok"] for x in rows) / len(rows),
                    parses=sum(x["parses"] for x in rows) / len(rows),
-                   z=sum(x["z"] for x in rows) / len(rows), T=sum(x["T"] for x in rows) / len(rows),
+                   z=sum(x["z"] for x in rows) / len(rows), z_ref=sum(zref) / len(zref),
+                   z_excess=sum(x["zex"] for x in rows) / len(rows), T=sum(x["T"] for x in rows) / len(rows),
                    len=sum(x["n"] for x in rows) / len(rows), adv_used=used, grad_norm=gn,
                    reward_std_in_group=float(torch.as_tensor(rew).view(-1, G).std(1).mean()),
                    t_gen=round(t_gen), t_upd=round(time.time() - t_upd), peak_gib=torch.cuda.max_memory_allocated() / 2**30)
