@@ -1,7 +1,7 @@
 
 
 # ---- GRPO for the watermark head on MBPP-train (CodeTracer-lite, our own loop; see src/headwm.py) ----
-SMOKE = True
+SMOKE = False
 STEPS = 8 if SMOKE else 250
 P_PER_STEP, G = 4, 8            # prompts per step, rollouts per prompt
 MAX_NEW = 384
