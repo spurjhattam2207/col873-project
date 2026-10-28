@@ -16,16 +16,17 @@ def kernel_main():
     head.eval()
     probs, stop = load_task("humaneval")
     out = {}
-    for m in (2, 4, 8, 16):
-        for delta in (1.0, 2.0, 3.0):
+    # switch ablation: lower threshold, or off (-1: every position is eligible)
+    for m, delta, thr in ((8, 2.0, -1.0), (64, 2.0, -1.0), (1024, 2.0, -1.0), (8, 2.0, 0.2), (64, 2.0, 0.2), (64, 3.0, -1.0)):
+        if True:
             gens, perf = generate("infly/OpenCoder-1.5B-Instruct", "humaneval", probs, stop, 1, 0.2, 512, 16,
-                                  make_processors=lambda: LogitsProcessorList([KeyedProcessor(head, m=m, delta=delta)]))
+                                  make_processors=lambda: LogitsProcessorList([KeyedProcessor(head, m=m, delta=delta, thr=thr)]))
             comps = [gens[i] for i in range(len(probs))]
             res, syn = score("humaneval", probs, comps)
             s = summarize(res, syn)
-            print("m", m, "delta", delta, json.dumps(s), round(perf["seconds"]), "s", flush=True)
-            out[f"m{m}_d{delta}"] = dict(summary=s, gens=comps, passed=res)
-            json.dump(out, open("/kaggle/working/keyed_sweep.json", "w"))
+            print("m", m, "delta", delta, "thr", thr, json.dumps(s), round(perf["seconds"]), "s", flush=True)
+            out[f"m{m}_d{delta}_t{thr}"] = dict(summary=s, gens=comps, passed=res)
+            json.dump(out, open("/kaggle/working/keyed_ablate.json", "w"))
 
 
 kernel_main()
