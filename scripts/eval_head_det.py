@@ -26,7 +26,7 @@ def zlist(task, probs, comps):
     out = []
     for p, cs in zip(probs, comps):
         for c in cs:
-            ids = tok.encode(evalgen.code_only(task, p, c), add_special_tokens=False)
+            ids = tok.encode(c, add_special_tokens=False)  # completion only, the prompt is human text
             out.append(headwm.detect(head, ids, 0.5, 0.5)["z"])
     return np.array(out)
 
@@ -44,7 +44,7 @@ for task in ("humaneval", "mbpp"):
     # one sample per problem keeps the three sets the same size and the resampling over problems simple
     pos = zlist(task, probs, [g[:1] for g in ev[task]["gens"]])
     neg = zlist(task, probs, [g[:1] for g in base[task]["gens"]])
-    hum = zlist(task, probs, [[p["canonical"] if task == "mbpp" else p["canonical"]] for p in probs])
+    hum = zlist(task, probs, [["\n" + p["canonical"] if task == "humaneval" else p["canonical"]] for p in probs])
     r = {}
     for nm, ng in (("model_neg", neg), ("human_neg", hum)):
         y = np.r_[np.ones(n), np.zeros(n)]
@@ -60,4 +60,4 @@ for task in ("humaneval", "mbpp"):
     r["frac_gt4"] = dict(wm=float((pos > 4).mean()), model=float((neg > 4).mean()), human=float((hum > 4).mean()))
     res[task] = r
     print(name, task, json.dumps(r), flush=True)
-json.dump(res, open(f"results/raw/det_{name}.json", "w"), indent=1)
+json.dump(res, open(f"results/raw/det_{name}_comp.json", "w"), indent=1)

@@ -29,3 +29,24 @@ approaches the z > 4 threshold. Pass@1 falls with delta about as fast as KGW's, 
 Cause (hypothesis, tested next): the switch fires on few positions (about 14 scored tokens per text) and the bias
 only acts when the head's top-m holds more than one plausible token, so each scored token carries little evidence.
 Next check is the plan's switch-off ablation (threshold lowered), results below once run.
+
+## Switch ablation (kernel col873-keyed-eval v2, 12 min; thr -1 means the switch is ignored, every position eligible)
+
+| m | delta | switch thr | pass@1 | mean z | AUROC vs model | AUROC vs human | TPR@1% FPR |
+|---|---|---|---|---|---|---|---|
+| 8 | 2.0 | -1.0 | 55.5 | 0.43 | 0.585 [0.55, 0.63] | 0.677 | 0.018 |
+| 64 | 2.0 | -1.0 | 54.9 | 0.69 | 0.661 [0.62, 0.71] | 0.714 | 0.030 |
+| 1024 | 2.0 | -1.0 | 59.1 | 0.80 | 0.678 [0.64, 0.72] | 0.722 | 0.079 |
+| 8 | 2.0 | 0.2 | 57.3 | 0.47 | 0.581 [0.54, 0.62] | 0.660 | 0.018 |
+| 64 | 2.0 | 0.2 | 55.5 | 0.73 | 0.650 [0.61, 0.70] | 0.639 | 0.067 |
+| 64 | 3.0 | -1.0 | 50.0 | 0.99 | 0.723 [0.68, 0.77] | 0.775 | 0.049 |
+
+Read: the switch costs power. Ignoring it and widening the candidate set raises AUROC from 0.59 to 0.66 (m 64) and 0.68
+(m 1024) at delta 2 without more damage to pass@1 than before. At m 1024, delta 2: pass@1 59.1, AUROC 0.68, against KGW's
+58.2 and 0.70 at the same delta. So with enough candidates the keyed partition lands on the KGW curve; it does not beat it.
+Delta 3 with m 64 and no switch gives AUROC 0.72 at pass@1 50.0 (KGW: 0.84 at 49.7). Single run per cell, n=1, so the pass@1
+differences of a few points between cells are inside the noise (a binomial sd of about 3.8 points at 164 problems).
+
+Conclusion for idea B as a detector-power method on HumanEval: calibrated and better than the RL baseline (0.50 to 0.53) but not
+better than KGW. Where it could still pay is edit robustness, since the learned candidate set and the normalised seed (B-norm)
+are meant to survive reformatting and renaming; that is the attack suite next.

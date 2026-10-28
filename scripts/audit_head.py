@@ -23,8 +23,9 @@ out = {}
 for task in ("humaneval", "mbpp"):
     probs, _ = evalgen.load_task(task)
     sets = {
-        "human": [evalgen.code_only(task, p, p["canonical"] if task == "humaneval" else "") if task == "humaneval" else p["canonical"] for p in probs],
-        "model": [evalgen.code_only(task, p, g[0]) for p, g in zip(probs, cache[task]["gens"])],
+        # completion only: the HumanEval prompt is human text and not part of what a watermark would be on
+        "human": [("\n" + p["canonical"]) if task == "humaneval" else p["canonical"] for p in probs],
+        "model": [g[0] for g in cache[task]["gens"]],
     }
     for k, texts in sets.items():
         for dd in (False, True):
@@ -37,4 +38,4 @@ for task in ("humaneval", "mbpp"):
                        mean_T=st.mean(ts), frac_T0=sum(t == 0 for t in ts) / len(ts))
             out[f"{task}/{k}/dedupe{int(dd)}"] = res
             print(name, task, k, "dedupe", int(dd), json.dumps({a: round(b, 3) for a, b in res.items()}), flush=True)
-json.dump(out, open(f"results/raw/audit_{name}.json", "w"), indent=1)
+json.dump(out, open(f"results/raw/audit_{name}_comp.json", "w"), indent=1)
