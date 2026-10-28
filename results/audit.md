@@ -110,3 +110,5 @@ See results/grpo_run1.md: after 300 GRPO steps the head gives mean z 9.6 on Huma
 solutions and an FPR of 100% at z > 4 (69% on MBPP). The reward z on watermarked rollouts
 (4.65) matches the z of unwatermarked MBPP code, so the reward gain is calibration drift, not
 watermark signal.
+
+Correction (28 Oct): the HumanEval FPR of 100% quoted above came from scoring prompt + completion. Completion only it is 70% (step-300 head) and 65% (contrastive head); see results/grpo_run1.md.

@@ -32,3 +32,8 @@ contains the LM's tokens, so delta 2 cannot move the sampling distribution much;
 rollouts is about 1/60 of the paper's rollout count per step budget; single seed; unweighted z term
 (clip at 4) rewards T growth. What we did not test: larger delta in training, a smaller green fraction,
 a much longer run. Gate of 25 Oct applies: the RL baseline is frozen here and reported as it is.
+
+## Correction (28 Oct): completion-only scoring
+
+HumanEval rows above included the prompt. Completion-only: AUROC vs model negatives 0.534 [0.510, 0.559], vs human 0.530;
+mean z of human solutions 4.52 and a false positive rate of 0.65 at z > 4 (base-model samples 0.59). MBPP rows are unchanged.

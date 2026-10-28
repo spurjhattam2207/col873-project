@@ -53,3 +53,17 @@ making green lists agree with the LM more; both raise z on every piece of code e
 This is a negative result for the reward as written (z of the watermarked sample alone), not yet
 for CodeTracer as published; their reward and detector may differ in ways we did not reproduce
 (see results/audit.md for what we could and could not check).
+
+## Correction (28 Oct): completion-only scoring
+
+The tables above scored HumanEval as prompt + completion. The prompt is human text and the plan says to
+score extracted code only, so these numbers were inflated for HumanEval (MBPP was already completion-only).
+Rescored on completions (results/raw/audit_comp.log, det_comp.log):
+
+| HumanEval, step-300 head | mean z | frac z > 4 |
+|---|---|---|
+| human solutions | 4.91 | 0.70 |
+| base-model samples | 5.01 | 0.65 |
+
+AUROC vs model negatives 0.504 [0.480, 0.528], vs human 0.501. So the false positive rate on HumanEval human code is
+70%, not 100%, and the AUROC conclusion (chance) is unchanged. Use these numbers, not the prompt-inclusive ones.
