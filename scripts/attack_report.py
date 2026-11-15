@@ -3,8 +3,10 @@
 AUROC and retention use bootstrap resamples over problems (not samples). Samples
 with under 20 scored tokens or that fail to parse carry z = 0 (see attack_eval.py).
 
-usage: python scripts/attack_report.py --task humaneval --prefix results/raw/attack_he_ \
-           --methods kgw1:1.0 kgw2:2.0 kgw3:3.0
+Each method is given as label:prefix:source. The negatives (<prefix>human, <prefix>base) are scored by that
+method's own detector, so the prefix names the detector.
+
+usage: python scripts/attack_report.py --methods kgw2:results/raw/attack_he_:kgw_2.0 rl1:results/raw/attack_he_rl1det_:rl1
 """
 import argparse
 import json
@@ -51,6 +53,8 @@ def ci(vals):
 
 
 def fmt(x, lo=None, hi=None, p=3):
+    if x != x:
+        return "n/a"
     s = f"{x:.{p}f}"
     return s + (f" [{lo:.{p}f}, {hi:.{p}f}]" if lo is not None else "")
 
@@ -75,17 +79,15 @@ def cell(pos, neg_by_attack, neg_clean_human, pos_clean_aucs, n, attack, boots):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default="humaneval")
-    ap.add_argument("--prefix", required=True)
-    ap.add_argument("--methods", nargs="+", required=True, help="label:src")
+    ap.add_argument("--methods", nargs="+", required=True, help="label:prefix:source")
     ap.add_argument("--out", default="results/robustness_existing.md")
     ap.add_argument("--fig", default="results/fig_retention.png")
     a = ap.parse_args()
 
-    human, base = load(a.prefix, "human"), load(a.prefix, "base")
-    n = human["n"]
+    specs = [m.split(":") for m in a.methods]
+    ms = {lab: dict(pos=load(pre, src), human=load(pre, "human"), base=load(pre, "base")) for lab, pre, src in specs}
+    n = next(iter(ms.values()))["human"]["n"]
     boots = [rng.integers(0, n, n) for _ in range(B)]
-    ms = {lab: load(a.prefix, src) for lab, src in (m.split(":") for m in a.methods)}
-    ms = {"base": base, **ms}
 
     lines = [f"# Robustness of cached methods: {a.task}", "",
              "Scoring: completion-only (entry function body, signature and docstring dropped), first h=1 position skipped, "
@@ -96,16 +98,15 @@ def main():
              "unattacked human code. With 164 human negatives the 1% FPR threshold sits on 1 to 2 samples, so TPR is coarse.",
              ""]
     res = {}
-    for neg_name, neg in (("human", human), ("base", base)):
+    for neg_name in ("human", "base"):
         lines += [f"## Negatives: {neg_name} code", "",
                   "| method | attack | parsed | pass | mean z | AUROC | retention | TPR(adaptive) | TPR(fixed) |",
                   "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-        for lab, pos in ms.items():
-            if lab == "base" and neg_name == "base":
-                continue
+        for lab, m in ms.items():
+            pos, neg = m["pos"], m[neg_name]
             for atk in ATTACKS:
                 flat = lambda d: np.concatenate([np.asarray(r, float) for r in d[atk]])
-                c = cell(pos, neg["z"], human["z"]["identity"], None, n, atk, boots)
+                c = cell(pos, neg["z"], m["human"]["z"]["identity"], None, n, atk, boots)
                 res[(neg_name, lab, atk)] = c
                 lines.append(f"| {lab} | {atk} | {flat(pos['parsed']).mean():.3f} | {flat(pos['passed']).mean():.3f} | "
                              f"{flat(pos['z']).mean():+.2f} | {fmt(c['auroc'], *c['auroc_ci'])} | "
@@ -116,7 +117,7 @@ def main():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    labs = [l for l in ms if l != "base"]
+    labs = list(ms)
     fig, ax = plt.subplots(figsize=(8, 3.6))
     w = 0.8 / len(labs)
     for k, lab in enumerate(labs):
