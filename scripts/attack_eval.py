@@ -5,7 +5,7 @@ separate piece, so we parse the attacked program, take the entry function,
 drop its signature and docstring and score the body text. Samples that no
 longer parse, or have under 20 scored tokens, get z = 0 (undetectable).
 
-usage: python scripts/attack_eval.py --task humaneval --method kgw2 --out results/raw/attack_kgw2.json
+usage: python scripts/attack_eval.py --source kgw_2.0 --out results/raw/attack_he_kgw_2.0.json
 """
 import argparse
 import ast
@@ -50,10 +50,31 @@ def body_text(src, entry=None):
     return "\n".join(lines[body[0].lineno - 1:body[-1].end_lineno])
 
 
-def kgw_z(tok, text, h=1):
-    ids = tok.encode(text, add_special_tokens=False)
-    r = kgw.detect_ids(ids, V, h=h, dedupe=True)
-    return (r["z"] if r["n"] >= MIN_TOK else 0.0), r["n"]
+def make_detector(spec, tok):
+    """spec: kgw | head:CKPT | keyed:CKPT:M:THR. Returns text -> (z, scored positions); under MIN_TOK gives z = 0."""
+    kind, *args = spec.split(":")
+    if kind == "kgw":
+        def f(text):
+            r = kgw.detect_ids(tok.encode(text, add_special_tokens=False), V, h=1, dedupe=True)
+            return r["z"], r["n"]
+    else:
+        import torch
+        from src import head as H, headwm, keyed
+        sd = torch.load(args[0], map_location="cpu")
+        sd = sd.get("head", sd)
+        head = H.Head(sd["wte.weight"].shape[0], 2)
+        head.load_state_dict(sd)
+        head.eval()
+        if kind == "head":
+            def f(text):
+                r = headwm.detect(head, tok.encode(text, add_special_tokens=False), 0.5, 0.5)
+                return r["z"], r["T"]
+        else:
+            def f(text):
+                r = keyed.detect_keyed(head, tok.encode(text, add_special_tokens=False), m=int(args[1]),
+                                       thr=float(args[2]), dedupe=True)
+                return r["z"], r["T"]
+    return lambda text: (lambda zn: (zn[0] if zn[1] >= MIN_TOK else 0.0, zn[1]))(f(text))
 
 
 def program(task, prob, comp):
@@ -69,7 +90,7 @@ def run_tests(task, prob, src):
     return evalgen.run_one(full)
 
 
-def eval_texts(task, probs, comps, tok, workers=4):
+def eval_texts(task, probs, comps, det, workers=4):
     """comps[i] is a list of completions. Returns {attack: [[(z, n, parsed, passed)...]...]}."""
     jobs = [(i, j) for i in range(len(probs)) for j in range(len(comps[i]))]
 
@@ -81,8 +102,8 @@ def eval_texts(task, probs, comps, tok, workers=4):
         for a in ATTACKS:
             s = attack(a, src)
             b = body_text(s, prob["entry"])
-            z, n = kgw_z(tok, b) if b is not None else (0.0, 0)
-            out[a] = dict(z=z, n=n, parsed=b is not None, passed=run_tests(task, prob, s))
+            z, n = det(b) if b is not None else (0.0, 0)
+            out[a] = dict(z=z, n=n, parsed=b is not None, passed=run_tests(task, prob, s), body=b)
         return out
 
     with ThreadPoolExecutor(workers) as ex:
@@ -94,10 +115,32 @@ def eval_texts(task, probs, comps, tok, workers=4):
     return table
 
 
+RL = {"rl1": "results/raw/head_eval/head_eval.json", "rl2": "results/raw/head_eval_contrast/head_eval.json"}
+
+
+def load_source(task, probs, src):
+    """Returns (completions per problem, stored z or None). Matched sizes: n=2 per problem, B cells are n=1."""
+    n = len(probs)
+    if src == "human":
+        # the prompt is stripped, so a HumanEval body needs the newline the model would have produced
+        return [["\n" + p["canonical"] if task == "humaneval" else p["canonical"]] for p in probs], None
+    if src == "base":
+        return [g[:2] for g in json.load(open("results/raw/opencoder_base_n5.json"))[task]["gens"][:n]], None
+    if src in RL:
+        return [g[:2] for g in json.load(open(RL[src]))[task]["gens"][:n]], None
+    kind, name = src.split("_", 1)
+    if kind == "kgw":
+        d = json.load(open("results/raw/wllm_humaneval.json"))["dump"][name]
+        return d["gens"][:n], d["z"]
+    f = {"keyed": "keyed_sweep/keyed_sweep.json", "ablate": "keyed_ablate/keyed_ablate.json"}[kind]
+    return json.load(open("results/raw/" + f))[name]["gens"][:n], None
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--task", default="humaneval")
-    ap.add_argument("--delta", default="2.0", help="key in wllm_humaneval dump, or 'base' / 'human'")
+    ap.add_argument("--source", required=True, help="human | base | rl1 | rl2 | kgw_<delta> | keyed_<cell> | ablate_<cell>")
+    ap.add_argument("--detector", default="kgw")
     ap.add_argument("--limit", type=int, default=None)
     ap.add_argument("--out", required=True)
     a = ap.parse_args()
@@ -105,21 +148,9 @@ def main():
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remote_code=True)
     probs, _ = evalgen.load_task(a.task, a.limit)
-    n = len(probs)
-    if a.delta == "human":
-        # the prompt is stripped, so a HumanEval body needs the newline the model would have produced
-        comps = [["\n" + p["canonical"] if a.task == "humaneval" else p["canonical"]] for p in probs]
-        stored = None
-    elif a.delta == "base":
-        base = json.load(open("results/raw/opencoder_base_n5.json"))[a.task]
-        comps = [g[:2] for g in base["gens"][:n]]  # n=2 to match the KGW sweep
-        stored = None
-    else:
-        d = json.load(open("results/raw/wllm_humaneval.json"))["dump"][a.delta]
-        comps = d["gens"][:n]
-        stored = d["z"]
-    table = eval_texts(a.task, probs, comps, tok)
-    json.dump(dict(task=a.task, source=a.delta, ids=[p["id"] for p in probs], comps=comps,
+    comps, stored = load_source(a.task, probs, a.source)
+    table = eval_texts(a.task, probs, comps, make_detector(a.detector, tok))
+    json.dump(dict(task=a.task, source=a.source, detector=a.detector, ids=[p["id"] for p in probs], comps=comps,
                    stored_z=stored, attacks=table,
                    convention="completion-only body of entry function, h=1 dedupe, <20 tokens -> z=0"),
               open(a.out, "w"))
