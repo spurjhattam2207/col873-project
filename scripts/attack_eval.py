@@ -107,7 +107,8 @@ def main():
     probs, _ = evalgen.load_task(a.task, a.limit)
     n = len(probs)
     if a.delta == "human":
-        comps = [[p["canonical"]] for p in probs]
+        # the prompt is stripped, so a HumanEval body needs the newline the model would have produced
+        comps = [["\n" + p["canonical"] if a.task == "humaneval" else p["canonical"]] for p in probs]
         stored = None
     elif a.delta == "base":
         base = json.load(open("results/raw/opencoder_base_n5.json"))[a.task]
