@@ -22,4 +22,4 @@
 | B ablation (m 8/64/1024, thresholds) | keyed_ablate/keyed_ablate.json | n=1 | none |
 | human canonical | from the datasets | 1 | 1 |
 
-RL heads are in `grpo_contrast/` and `head_sft.pt`; run 1 head is under `grpo_run1/`. Note that the RL and base samples were generated with the head's processor but `delta` effect is nil by the audit, so their text is close to base.
+RL heads are in `grpo_contrast/` and `head_sft.pt`; run 1 head is under `grpo_run1/`. The RL heads' pass@1 matches base (audit: delta barely moves sampling), but I have not compared their text with base samples.
