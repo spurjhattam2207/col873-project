@@ -16,3 +16,15 @@ MBPP syntax errors look high; most are probably completions cut by max_new_token
 
 Generations and per-sample pass flags are in results/raw/opencoder_base_n5.json
 (not committed, regenerate with kaggle/base_eval).
+
+## 15 Nov: what the MBPP syntax errors are
+
+Base run, MBPP test, n=5: 115 of 2500 samples fail `ast.parse` (4.6%). Read 20 by hand (seed 0), then classified all 115 with a rule (first line is prose, or the sample is 384 tokens long).
+
+| cause | hand sample (20) | all 115 |
+| --- | --- | --- |
+| prose line, then the `\n```` stop word cuts at the code fence | 17 | 95 (83%) |
+| truncated at max_new_tokens=384 | 1 | 12 (10%) |
+| genuine syntax error | 2 | 8 (7%) |
+
+So the high rate is mostly a prompt-format artefact: the model sometimes writes "Here is the code to solve this problem:" and opens a fence, and the stop word ends the sample before any code. It lowers MBPP pass@1 by up to about 3.5 points for every method alike, and those samples are prose when scored by a detector. Not fixed, since changing the stop list now would invalidate all cached numbers; stated as a caveat in the report.

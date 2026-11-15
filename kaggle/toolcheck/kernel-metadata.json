@@ -1,0 +1,13 @@
+{
+  "id": "spurjhattam2207/col873-toolcheck",
+  "title": "col873-toolcheck",
+  "code_file": "toolcheck.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": false,
+  "enable_internet": false,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": []
+}
