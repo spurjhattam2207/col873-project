@@ -65,3 +65,77 @@ def test_context_ignores_whitespace_and_comments():
 def test_redundant_parens_do_not_change_context():
     a, b = "return (a + b) ", "return a + b "
     assert norm.context_at(norm.lex_units(a), len(a), 3) == norm.context_at(norm.lex_units(b), len(b), 3) == ("ID", "+", "ID")
+
+
+import numpy as np
+import pytest
+
+
+@pytest.fixture(scope="module")
+def vocab():
+    from transformers import AutoTokenizer
+    try:
+        tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remote_code=True, local_files_only=True)
+    except Exception:
+        pytest.skip("OpenCoder tokenizer not cached")
+    return tok, norm.NormVocab(tok)
+
+
+def test_class_u_scalar_matches_vector_and_is_stable():
+    seed = norm.ctx_seed(7, ("for", "ID"))
+    vec = norm.class_u_vec(seed, 40)
+    assert all(norm.class_u(seed, c) == vec[c] for c in range(40))
+    assert seed == norm.ctx_seed(7, ("for", "ID")) != norm.ctx_seed(8, ("for", "ID"))
+    assert 0.4 < vec.mean() < 0.6
+
+
+def test_green_mask_splits_by_whitespace_group(vocab):
+    tok, v = vocab
+    closed = v.green_mask(1, ("return",), 0.5, True)
+    opened = v.green_mask(1, ("return",), 0.5, False)
+    assert closed.any() and opened.any() and not (closed & opened).any()
+    assert not closed[~v.lead_ws].any() and not opened[v.lead_ws].any()
+    assert not closed[v.cid == 0].any()
+
+
+def test_detector_same_after_strip_and_rename(vocab):
+    tok, v = vocab
+    enc = lambda s: tok.encode(s, add_special_tokens=False)
+    for src in FUNCS:
+        ref = norm.detect_norm(v, enc(src), h=1)
+        for name in ("strip", "rename"):
+            r = norm.detect_norm(v, enc(T.ALL[name](src)), h=1)
+            assert (r["green"], r["n"]) == (ref["green"], ref["n"]), (name, src)
+
+
+def test_generation_and_detection_contexts_agree(vocab):
+    tok, v = vocab
+    a = t = 0
+    for src in FUNCS:
+        x, y = norm.context_agreement(v, tok.encode(src, add_special_tokens=False), h=1)
+        a, t = a + x, t + y
+    assert t > 20 and a == t
+
+
+def test_processor_green_matches_detector(vocab):
+    """The mask used while generating and the draw used while detecting agree token by token."""
+    import torch
+    tok, v = vocab
+    ids = tok.encode(FUNCS[3] + FUNCS[0], add_special_tokens=False)
+    text, offs = v.pieces(ids)
+    units = norm.lex_units(text)
+    proc = norm.NormProcessor(v, 0, h=1, gamma=0.5, delta=1.0, key=3)
+    size = len(v.dec) + 99
+    checked = agree = 0
+    for i, t in enumerate(ids):
+        if v.cid[t] == 0 or not norm.eligible(units, offs[i], offs[i] + len(v.dec[t])):
+            continue
+        det_ctx = norm.context_at(units, offs[i], 1, closed=bool(v.lead_ws[t]))
+        if len(det_ctx) < 1:
+            continue
+        scores = proc(torch.tensor([ids[:i]]), torch.zeros(1, size))[0]
+        det_green = norm.class_u(norm.ctx_seed(3, det_ctx), int(v.cid[t])) < 0.5
+        checked += 1
+        agree += bool(scores[t] > 0) == det_green
+    assert checked > 30 and agree == checked
+    assert proc(torch.tensor([[]], dtype=torch.long), torch.zeros(1, size)).abs().sum() == 0  # no context yet
