@@ -17,10 +17,14 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--detector", required=True)
     ap.add_argument("--tag", required=True)
+    ap.add_argument("--min-tok", type=int, default=None, help="override the 20-position floor (secondary analysis)")
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
     from transformers import AutoTokenizer
     tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remote_code=True)
+    if a.min_tok is not None:
+        import attack_eval
+        attack_eval.MIN_TOK = a.min_tok
     det = make_detector(a.detector, tok)
     for f in a.files:
         d = json.load(open(f))
