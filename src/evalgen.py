@@ -135,7 +135,8 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
                                    top_p=0.95 if temp > 0 else None, max_new_tokens=max_new,
                                    num_return_sequences=n, stop_strings=stop, tokenizer=tok,
                                    pad_token_id=tok.pad_token_id,
-                                   logits_processor=make_processors() if make_processors else None)
+                                   logits_processor=(make_processors(enc["input_ids"].shape[1]) if getattr(make_processors, "wants_plen", False)
+                                                    else make_processors()) if make_processors else None)
         except torch.OutOfMemoryError:
             pass  # retry below, outside the except block so the traceback lets go of the tensors
         if g is None:
