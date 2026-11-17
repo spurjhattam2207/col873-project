@@ -53,7 +53,14 @@ def body_text(src, entry=None):
 def make_detector(spec, tok):
     """spec: kgw | head:CKPT | keyed:CKPT:M:THR. Returns text -> (z, scored positions); under MIN_TOK gives z = 0."""
     kind, *args = spec.split(":")
-    if kind == "kgw":
+    if kind == "norm":  # norm:VARIANT, model-free
+        from src import norm
+        vocab = norm.NormVocab(tok)
+
+        def f(text):
+            r = norm.detect_norm(vocab, tok.encode(text, add_special_tokens=False), variant=args[0])
+            return r["z"] if r["n"] else 0.0, r["n"]
+    elif kind == "kgw":
         def f(text):
             r = kgw.detect_ids(tok.encode(text, add_special_tokens=False), V, h=1, dedupe=True)
             return r["z"], r["n"]
@@ -65,7 +72,15 @@ def make_detector(spec, tok):
         head = H.Head(sd["wte.weight"].shape[0], 2)
         head.load_state_dict(sd)
         head.eval()
-        if kind == "head":
+        if kind == "bnorm":  # bnorm:CKPT:M:THR:VARIANT
+            from src import norm
+            vocab = norm.NormVocab(tok)
+
+            def f(text):
+                r = keyed.detect_keyed_norm(head, vocab, tok.encode(text, add_special_tokens=False), m=int(args[1]),
+                                            thr=float(args[2]), variant=args[3])
+                return r["z"], r["T"]
+        elif kind == "head":
             def f(text):
                 r = headwm.detect(head, tok.encode(text, add_special_tokens=False), 0.5, 0.5)
                 return r["z"], r["T"]
@@ -129,6 +144,12 @@ def load_source(task, probs, src):
     if src in RL:
         return [g[:2] for g in json.load(open(RL[src]))[task]["gens"][:n]], None
     kind, name = src.split("_", 1)
+    if kind == "k1":  # K1 cell, first two samples per problem like the older runs
+        for g in (0, 1):
+            d = json.load(open(f"results/raw/k1/k1_{g}.json"))
+            if name in d:
+                return [c[:2] for c in d[name]["gens"][:n]], None
+        raise KeyError(name)
     if kind == "kgw":
         d = json.load(open("results/raw/wllm_humaneval.json"))["dump"][name]
         return d["gens"][:n], d["z"]
