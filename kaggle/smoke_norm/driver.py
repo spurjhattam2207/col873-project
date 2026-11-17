@@ -4,7 +4,7 @@ import subprocess
 import sys
 
 MODEL = "infly/OpenCoder-1.5B-Instruct"
-LIMIT = 5
+LIMIT = 10
 
 
 def find_input(name):
@@ -19,19 +19,13 @@ def job(which):
     tok = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
     vocab = norm.NormVocab(tok)
     probs, stop = evalgen.load_task("humaneval", LIMIT)
-    if which == 0:
-        def mk(plen):
-            return LogitsProcessorList([norm.NormProcessor(vocab, plen, h=1, gamma=0.5, delta=2.0, struct_only=True)])
-        label, detect = "kgw_norm_d2", lambda ids: norm.detect_norm(vocab, ids, h=1, key=15485863)
-    else:
-        sd = torch.load(find_input("head_sft.pt"), map_location="cuda")
-        head = H.Head(sd["wte.weight"].shape[0], 2).cuda()
-        head.load_state_dict(sd)
-        head.eval()
+    # diagnostic: is a green rate near 0.4 a bug or low entropy on structural tokens?
+    cfg = {0: dict(delta=10.0, struct=True, variant="struct"), 1: dict(delta=2.0, struct=False, variant="all")}[which]
 
-        def mk(plen):
-            return LogitsProcessorList([keyed.NormKeyedProcessor(head, vocab, plen, m=64, delta=2.0, thr=0.5)])
-        label, detect = "bnorm_m64_d2", lambda ids: keyed.detect_keyed_norm(head, vocab, ids, m=64)
+    def mk(plen):
+        return LogitsProcessorList([norm.NormProcessor(vocab, plen, h=1, gamma=0.5, delta=cfg["delta"], struct_only=cfg["struct"])])
+    label = f"diag_{which}_" + json.dumps(cfg)
+    detect = lambda ids: norm.detect_norm(vocab, ids, h=1, key=15485863, variant=cfg["variant"])
     mk.wants_plen = True
     gens, perf = evalgen.generate(MODEL, "humaneval", probs, stop, 1, 0.2, 512, 5, make_processors=mk)
     comps = [gens[i] for i in range(len(probs))]
