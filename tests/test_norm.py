@@ -139,3 +139,33 @@ def test_processor_green_matches_detector(vocab):
         agree += bool(scores[t] > 0) == det_green
     assert checked > 30 and agree == checked
     assert proc(torch.tensor([[]], dtype=torch.long), torch.zeros(1, size)).abs().sum() == 0  # no context yet
+
+
+def test_keyed_norm_processor_matches_detector(vocab):
+    """With the switch always on and every token a candidate, B-norm reduces to KGW-norm on the pairs the head can see."""
+    import torch
+    from src import head as H, keyed
+    tok, v = vocab
+    n = len(v.dec)
+    head = H.Head(n, 2, d_model=16, nhead=2, layers=1, ff=32).eval()
+    with torch.no_grad():
+        head.out.bias[-1] = 50.0
+    ids = tok.encode(FUNCS[3] + FUNCS[0], add_special_tokens=False)
+    proc = keyed.NormKeyedProcessor(head, v, 0, m=n, delta=1.0, key=3)
+    r = keyed.detect_keyed_norm(head, v, ids, m=n, key=3)
+    want = norm.scored_pairs(v, ids[2:], 1)  # the detector starts after the head's 2-token window
+    assert r["T"] > 20 and abs(r["T"] - len(want)) <= 3
+    text, offs = v.pieces(ids)
+    units = norm.lex_units(text)
+    checked = agree = 0
+    for i in range(2, len(ids)):
+        t = ids[i]
+        if v.cid[t] == 0 or not norm.eligible(units, offs[i], offs[i] + len(v.dec[t])):
+            continue
+        ctx = norm.context_at(units, offs[i], 1, closed=bool(v.lead_ws[t]))
+        if len(ctx) < 1:
+            continue
+        sc = proc(torch.tensor([ids[:i]]), torch.zeros(1, n))[0]
+        checked += 1
+        agree += bool(sc[t] > 0) == (norm.class_u(norm.ctx_seed(3, ctx), int(v.cid[t])) < 0.5)
+    assert checked > 20 and agree == checked

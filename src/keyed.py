@@ -11,7 +11,7 @@ import math
 
 import torch
 
-from src import kgw
+from src import kgw, norm
 
 
 def _cand_and_switch(head, windows, m):
@@ -77,3 +77,72 @@ def detect_keyed(head, ids, m=8, gamma=0.5, thr=0.5, key=15485863, h=1, dedupe=F
         T += 1
     z = (g - gamma * T) / math.sqrt(T * gamma * (1 - gamma)) if T else 0.0
     return dict(z=z, T=T, green=g)
+
+
+class NormKeyedProcessor:
+    """B-norm: the head's switch and top-m candidates as in KeyedProcessor, green drawn per class on the lexical context."""
+
+    def __init__(self, head, vocab, prompt_len, m=8, gamma=0.5, delta=2.0, thr=0.5, key=15485863, h=1, struct_only=False):
+        self.head, self.v, self.prompt_len, self.m, self.gamma = head, vocab, prompt_len, m, gamma
+        self.delta, self.thr, self.key, self.h, self.struct_only = delta, thr, key, h, struct_only
+
+    @torch.no_grad()
+    def __call__(self, input_ids, scores):
+        C = self.head.C
+        ids = input_ids[:, -C:]
+        if ids.shape[1] < C:
+            ids = torch.cat([torch.zeros(ids.shape[0], C - ids.shape[1], dtype=ids.dtype, device=ids.device), ids], 1)
+        dev = next(self.head.parameters()).device
+        cand, sw = _cand_and_switch(self.head, ids.to(dev), self.m)
+        V = min(scores.shape[-1], self.head.vocab)
+        for b in range(input_ids.shape[0]):
+            if sw[b] <= self.thr:
+                continue
+            text, _ = self.v.pieces(input_ids[b, self.prompt_len:].tolist())
+            units = norm.lex_units(text)
+            c = cand[b][cand[b] < V].cpu().numpy()
+            for closed in (True, False):
+                ctx = norm.context_at(units, len(text), self.h, closed=closed)
+                if len(ctx) < self.h:
+                    continue
+                g = self.v.green_mask(self.key, ctx, self.gamma, closed, V)
+                if self.struct_only:
+                    g = g & self.v.struct[:V]
+                hit = c[g[c]]
+                scores[b, torch.from_numpy(hit).to(scores.device)] += self.delta
+        return scores
+
+
+def detect_keyed_norm(head, vocab, ids, m=8, gamma=0.5, thr=0.5, key=15485863, h=1, variant="struct", dedupe=True):
+    """z over distinct (norm context, class) pairs at switched positions whose token is in the head's top-m."""
+    C = head.C
+    ids = [int(t) for t in ids]
+    if len(ids) < C + 1:
+        return dict(z=0.0, T=0, green=0)
+    dev = next(head.parameters()).device
+    W = torch.tensor([ids[i - C:i] for i in range(C, len(ids))], device=dev)
+    tg = torch.tensor(ids[C:], device=dev)
+    with torch.no_grad():
+        cand, sw = [], []
+        for i in range(0, len(W), 256):
+            c, s = _cand_and_switch(head, W[i:i + 256], m)
+            cand.append(c); sw.append(s)
+        cand, sw = torch.cat(cand), torch.cat(sw)
+    fire = ((sw > thr) & (cand == tg[:, None]).any(1)).cpu().tolist()
+    text, offs = vocab.pieces(ids)
+    units = norm.lex_units(text)
+    seen, g, T = set(), 0, 0
+    for j, f in enumerate(fire):
+        i = C + j
+        t = ids[i]
+        cid = int(vocab.cid[t])
+        if not f or cid == 0 or not norm.eligible(units, offs[i], offs[i] + len(vocab.dec[t]), variant):
+            continue
+        ctx = norm.context_at(units, offs[i], h, closed=bool(vocab.lead_ws[t]))
+        if len(ctx) < h or (dedupe and (ctx, cid) in seen):
+            continue
+        seen.add((ctx, cid))
+        g += norm.class_u(norm.ctx_seed(key, ctx), cid) < gamma
+        T += 1
+    z = (g - gamma * T) / math.sqrt(T * gamma * (1 - gamma)) if T else 0.0
+    return dict(z=z, T=T, green=int(g))
