@@ -1,0 +1,5 @@
+Rewrite the following Python function so that it behaves exactly the same but looks different. Rename variables, reorder independent statements and restructure the logic where it is safe to do so. Keep the function name and signature. Output only the code in one python code block, with no explanation.
+
+```python
+{code}
+```

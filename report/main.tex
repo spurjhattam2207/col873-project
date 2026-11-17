@@ -1,0 +1,58 @@
+\documentclass[11pt]{article}
+\usepackage[final]{acl}
+\usepackage{times}
+\usepackage{latexsym}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\usepackage{url}
+
+\title{Who Wrote this Code? Pushing the Limits of Code Watermarking}
+\author{Purushottam Sharma \and Gaurav Raju Shende \\
+  Indian Institute of Technology Delhi \\
+  \texttt{COL873}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+TODO after the number freeze (24 Nov).
+\end{abstract}
+
+\section{Introduction}
+TODO (team writes this in their own words). Points to cover: low entropy in code, the calibration problem of learned detectors, our contributions.
+
+\section{Background and Related Work}
+Green/red list watermarks \citep{kirchenbauer2023watermark}; entropy-gated variants for code \citep{lee2024sweet}; learned token selection and the reference RL setup \citep{guo2025codetracer}; subset-restricted watermarks \citep{kim2026stone}; ACW \citep{acw}.
+
+\section{Setup}
+Models, datasets, completion-only scoring (prompt excluded, first $h$ positions skipped, samples under 20 scored pairs get $z=0$), metrics (parse rate, attacked pass rate, AUROC, TPR at 1\% FPR, retention, bootstrap CIs over problems), attacks (black, ruff, comment/docstring strip, local rename, combination), compute.
+
+\section{Reproducing CodeTracer-Style RL}
+TODO: runs 1 and 2, calibration audit, budget test.
+
+\section{Methods}
+\subsection{Keyed candidate partition (B)}
+\subsection{Normalised seeding (KGW-norm, B-norm)}
+Lexical units, contexts, token classes, eligibility, pair survival as the mechanism metric.
+
+\section{Results}
+\subsection{Main table}
+\subsection{Robustness}
+\subsection{Transfer and ablations}
+
+\section{Negative Results and Analysis}
+Each negative result with its measured cause.
+
+\section{Limitations and Ethics}
+Single seeds, tokenizer-tied head, false accusations as the real-world cost of a badly calibrated detector.
+
+\bibliography{refs}
+\bibliographystyle{acl_natbib}
+
+\appendix
+\section{Hyperparameters, Prompts, Compute Ledger}
+TODO.
+
+\end{document}
