@@ -123,7 +123,7 @@ class NormVocab:
         """Boolean mask over the vocabulary: class draw below gamma, tokens of the given whitespace group only."""
         u = class_u_vec(ctx_seed(key, ctx), self.n_classes)
         g = (u[self.cid] < gamma) & (self.cid > 0) & (self.lead_ws == closed)
-        return g if size is None or size == len(g) else np.pad(g, (0, size - len(g)))[:size]
+        return g if size is None or size == len(g) else np.pad(g, (0, max(0, size - len(g))))[:size]
 
 
 def eligible(units, s, e, variant="struct"):
@@ -196,7 +196,7 @@ class NormProcessor:
         if k not in self.cache:
             m = self.v.green_mask(self.key, ctx, self.gamma, closed, size)
             if self.struct_only:
-                m = m & np.pad(self.v.struct, (0, size - len(m)))[:size]
+                m = m & np.pad(self.v.struct, (0, max(0, size - len(self.v.struct))))[:size]
             self.cache[k] = m
         return self.cache[k]
 

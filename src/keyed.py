@@ -9,6 +9,7 @@ a learned candidate set is the part we add. The hash is the one in src/kgw.py (K
 """
 import math
 
+import numpy as np
 import torch
 
 from src import kgw, norm
@@ -107,7 +108,7 @@ class NormKeyedProcessor:
                     continue
                 g = self.v.green_mask(self.key, ctx, self.gamma, closed, V)
                 if self.struct_only:
-                    g = g & self.v.struct[:V]
+                    g = g & np.pad(self.v.struct, (0, max(0, V - len(self.v.struct))))[:V]
                 hit = c[g[c]]
                 scores[b, torch.from_numpy(hit).to(scores.device)] += self.delta
         return scores

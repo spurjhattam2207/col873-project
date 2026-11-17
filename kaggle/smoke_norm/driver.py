@@ -36,7 +36,7 @@ def job(which):
     gens, perf = evalgen.generate(MODEL, "humaneval", probs, stop, 1, 0.2, 512, 5, make_processors=mk)
     comps = [gens[i] for i in range(len(probs))]
     res, syn = evalgen.score("humaneval", probs, comps)
-    zs = [detect(tok.encode(c, add_special_tokens=False)) for c in comps]
+    zs = [detect(tok.encode(c[0], add_special_tokens=False)) for c in comps]
     json.dump(dict(label=label, ids=[p["id"] for p in probs], comps=comps, passed=res, detect=zs, perf=perf,
                    convention="completion text retokenised, h=1 dedupe"),
               open(f"/kaggle/working/smoke_{which}.json", "w"))

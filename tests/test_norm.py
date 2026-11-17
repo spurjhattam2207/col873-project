@@ -169,3 +169,13 @@ def test_keyed_norm_processor_matches_detector(vocab):
         checked += 1
         agree += bool(sc[t] > 0) == (norm.class_u(norm.ctx_seed(3, ctx), int(v.cid[t])) < 0.5)
     assert checked > 20 and agree == checked
+
+
+def test_struct_only_processor_handles_size_mismatch(vocab):
+    """Model output size can differ from len(tokenizer); struct_only must still broadcast."""
+    import torch
+    tok, v = vocab
+    ids = tok.encode(FUNCS[0], add_special_tokens=False)[:8]
+    for size in (len(v.dec) - 50, len(v.dec) + 99):
+        out = norm.NormProcessor(v, 0, delta=1.0, key=3, struct_only=True)(torch.tensor([ids]), torch.zeros(1, size))
+        assert out.shape == (1, size) and out.sum() > 0
