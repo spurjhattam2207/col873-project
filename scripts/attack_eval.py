@@ -144,9 +144,9 @@ def load_source(task, probs, src):
     if src in RL:
         return [g[:2] for g in json.load(open(RL[src]))[task]["gens"][:n]], None
     kind, name = src.split("_", 1)
-    if kind == "k1":  # K1 cell, first two samples per problem like the older runs
+    if kind in ("k1", "k1b"):  # K1 cell, first two samples per problem like the older runs
         for g in (0, 1):
-            d = json.load(open(f"results/raw/k1/k1_{g}.json"))
+            d = json.load(open(f"results/raw/{kind}/{kind}_{g}.json"))
             if name in d:
                 return [c[:2] for c in d[name]["gens"][:n]], None
         raise KeyError(name)
