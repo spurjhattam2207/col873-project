@@ -179,3 +179,18 @@ def test_struct_only_processor_handles_size_mismatch(vocab):
     for size in (len(v.dec) - 50, len(v.dec) + 99):
         out = norm.NormProcessor(v, 0, delta=1.0, key=3, struct_only=True)(torch.tensor([ids]), torch.zeros(1, size))
         assert out.shape == (1, size) and out.sum() > 0
+
+
+def test_other_languages_units_are_formatting_invariant():
+    """Java and JS lex into the same units whatever the spacing, and use_lang restores python for later tests."""
+    try:
+        norm.use_lang("java")
+        a = [u[2] for u in norm.lex_units("int f(int x){ return x+1; }")]
+        b = [u[2] for u in norm.lex_units("int  f( int y )\n{\n    return y + 2;\n}")]
+        assert a == b and "return" in a and "ID" in a and "NUM" in a
+        norm.use_lang("javascript")
+        a = [u[2] for u in norm.lex_units("const f = (x) => { return x + 1 }")]
+        b = [u[2] for u in norm.lex_units("const g=(y)=>{return y+2;}")]
+        assert a == [u for u in b] or [x for x in a if x != ";"] == [x for x in b if x != ";"]
+    finally:
+        norm.use_lang("python")

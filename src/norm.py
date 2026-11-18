@@ -9,10 +9,16 @@ from bisect import bisect_right
 
 import numpy as np
 
-from pygments.lexers import PythonLexer
+from pygments.lexers import JavaLexer, JavascriptLexer, PythonLexer
 from pygments.token import Comment, Keyword, Literal, Name, Number, Operator, Punctuation, String, Text
 
 _LEXER = PythonLexer()
+
+
+def use_lang(name):
+    """Switch the lexer (python, java, javascript). Build a new NormVocab afterwards: its struct table depends on it."""
+    global _LEXER
+    _LEXER = {"python": PythonLexer, "java": JavaLexer, "javascript": JavascriptLexer}[name]()
 
 
 def _is_call(toks, i):
