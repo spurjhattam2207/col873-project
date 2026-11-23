@@ -1,0 +1,17 @@
+# Best-of-k selection: what it buys and what it costs
+
+Setup: the K1 cells hold 10 samples per problem. We deliver one sample per problem, chosen by watermark strength, never by the tests. `clean` takes the highest clean z; `robust` takes the highest min(clean z, z after strip+rename+black), i.e. the defender simulates the combined attack when choosing. Floor 5 for every method. Tables: `results/best_of_k.md` (AUROC with CIs), `results/pass_ci.md` (pass@1 with paired differences).
+
+## Result
+
+- AUROC vs human rises a lot. KGW d3: clean 0.751 to 0.873 (clean pick), combo 0.630 to 0.745 (robust pick). KGW-norm d3 structural: clean 0.680 to 0.810, combo 0.657 to 0.785. KGW-norm d4 structural: combo 0.690 to 0.822, with every attack at or above 0.82. KGW d2: clean 0.693 to 0.839, combo 0.603 to 0.731. Bootstrap CIs of selected and unselected rows do not overlap on clean and combo.
+- It is not free. Paired change in pass@1 (selected minus unselected, same problems): KGW-norm d3 structural -4.6 [-8.8, -0.9] (clean pick), -5.8 [-9.8, -2.0] (robust pick); KGW-norm d3 all-token -4.0 [-7.8, -0.8] (clean) and [-8.3, +0.4] (robust); KGW d3 -1.4 to -3.2 and KGW d2 +0.9 to -2.7 with intervals that include zero. Higher-z samples are slightly lower quality because more of their tokens were pushed to the green side.
+- Exchange rate. Raising KGW delta from 2 to 3 gains 0.058 clean AUROC for 9.2 points of pass@1, about 0.006 per point. Clean-pick selection on KGW-norm d3 structural gains 0.130 for 4.6 points, about 0.028 per point, roughly four times better. Under the combined attack the robust pick gains 0.128 for 5.8 points, about 0.022 per point, against 0.02 gained for 9.2 points when raising KGW delta (0.002 per point).
+- Structural scoring keeps its robustness after selection: KGW-norm d3 structural retention (combo over clean AUROC, above 0.5) is 0.785-0.5 over 0.802-0.5, about 0.94; KGW d3 robust is 0.745-0.5 over 0.828-0.5, about 0.75.
+
+## Cost and caveats
+
+- Compute: k = 10 generations per delivered sample. This is a detection-for-compute trade, not a free improvement.
+- Selection is tuned against the combined attack on the same 164 problems that are scored. In-sample numbers are optimistic. The held-out check is the Llama paraphrase attack on the selected programs (K2b), which uses an attack the selection never saw.
+- One key, one seed. The 5-key variance run is K8.
+- Floor 5 for all methods; at the primary floor 20 structural scoring loses most samples (see `results/robustness_k1.md`), so the primary-convention numbers are lower.
