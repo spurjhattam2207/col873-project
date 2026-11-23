@@ -22,7 +22,8 @@ import attack_eval as A
 from attack_report import auroc
 from src import evalgen
 
-FLOOR = 5
+import os
+FLOOR = int(os.environ.get("FLOOR", 5))
 A.MIN_TOK = 0  # raw z and n are kept; the floor is applied below
 ATK = A.ATTACKS
 B = 1000
@@ -75,7 +76,7 @@ for spec in sys.argv[1:]:
             "clean": [int(np.argmax([s["identity"] for s in S[i]])) for i in range(n_prob)],
             "robust": [int(np.argmax([min(s["identity"], s["combo"]) for s in S[i]])) for i in range(n_prob)]}
     json.dump(dict(cell=cell, detector=det_spec, floor=FLOOR, picks={m: v for m, v in pick.items() if v is not None}),
-              open(f"results/raw/picks_{cell}_{det_spec.replace(':', '-')}.json", "w"))
+              open(f"results/raw/picks{FLOOR}_{cell}_{det_spec.replace(':', '-')}.json", "w"))
     for mode, sel in pick.items():
         pos = {a: [np.array([s[a] for s in S[i]]) if sel is None else np.array([S[i][sel[i]][a]]) for i in range(n_prob)]
                for a in ATK}
@@ -91,4 +92,4 @@ for spec in sys.argv[1:]:
             cells.append(f"{pt:.3f} [{lo:.3f}, {hi:.3f}]")
         lines.append(f"| {cell} ({det_spec}) | {mode} | {p1:.1f} | " + " | ".join(cells) + " |")
         print(lines[-1], flush=True)
-open("results/best_of_k.md", "w").write("\n".join(lines) + "\n")
+open(f"results/best_of_k_floor{FLOOR}.md", "w").write("\n".join(lines) + "\n")

@@ -1,6 +1,6 @@
 # Best-of-k selection: what it buys and what it costs
 
-Setup: the K1 cells hold 10 samples per problem. We deliver one sample per problem, chosen by watermark strength, never by the tests. `clean` takes the highest clean z; `robust` takes the highest min(clean z, z after strip+rename+black), i.e. the defender simulates the combined attack when choosing. Floor 5 for every method. Tables: `results/best_of_k.md` (AUROC with CIs), `results/pass_ci.md` (pass@1 with paired differences).
+Setup: the K1 cells hold 10 samples per problem. We deliver one sample per problem, chosen by watermark strength, never by the tests. `clean` takes the highest clean z; `robust` takes the highest min(clean z, z after strip+rename+black), i.e. the defender simulates the combined attack when choosing. Floor 5 for every method. Tables: `results/best_of_k_floor5.md` (AUROC with CIs), `results/pass_ci.md` (pass@1 with paired differences).
 
 ## Result
 
@@ -15,3 +15,12 @@ Setup: the K1 cells hold 10 samples per problem. We deliver one sample per probl
 - Selection is tuned against the combined attack on the same 164 problems that are scored. In-sample numbers are optimistic. The held-out check is the Llama paraphrase attack on the selected programs (K2b), which uses an attack the selection never saw.
 - One key, one seed. The 5-key variance run is K8.
 - Floor 5 for all methods; at the primary floor 20 structural scoring loses most samples (see `results/robustness_k1.md`), so the primary-convention numbers are lower.
+
+## Under the primary floor of 20 (results/best_of_k_floor20.md)
+
+Selection helps every method under the primary convention too, but the ranking of methods changes with the floor.
+
+- KGW d3: clean 0.742 to 0.859, combo 0.638 to 0.759 (robust pick, pass 47.6). KGW d2: clean 0.691 to 0.826, combo 0.613 to 0.739 (robust, pass 54.9).
+- KGW-norm struct d3: clean 0.588 to 0.686, combo 0.583 to 0.673 (robust, pass 58.5 against 57.6 unselected). KGW-norm struct d4: combo 0.596 to 0.702 (robust, pass 45.7 against 48.8).
+- At floor 5 structural KGW-norm beats KGW under the combined attack at matched pass (0.785 at 51.8 against 0.745 at 46.3 and 0.731 at 56.1). At floor 20 it does not: KGW d3 robust reaches 0.759 at 47.6, KGW-norm d4 robust 0.702 at 45.7. Cause: structural scoring has few distinct pairs per sample, and the 20-pair floor sets most of them to z = 0 before selection can help. The claim that norm seeding beats KGW therefore holds at floor 5, where the human false positive rate at z above 4 was 0 of 164 for both methods, and does not hold at floor 20.
+- Both floors are reported. We do not pick the floor after seeing the ranking: floor 20 was fixed as the primary convention before any norm result existed, and floor 5 was added as the second table for all methods.
