@@ -10,6 +10,9 @@ KEYS = [101, 102, 103, 104, 105]
 JOBS = {
     0: [("knorm_d1.0", "knorm", dict(delta=1.0), 10), ("knorm_d1.5", "knorm", dict(delta=1.5), 10),
         ("knorm_struct_d3.0", "knorm", dict(delta=3.0, struct_only=True), 10),
+        ("knorm_struct_d2.0", "knorm", dict(delta=2.0, struct_only=True), 10),
+        ("knorm_struct_d4.0", "knorm", dict(delta=4.0, struct_only=True), 10),
+        ("knorm_struct_d6.0", "knorm", dict(delta=6.0, struct_only=True), 10),
         ("b_m64_d1.0_t-1", "b", dict(m=64, delta=1.0, thr=-1.0), 10),
         ("bnorm_m64_d1.0_t-1", "bnorm", dict(m=64, delta=1.0, thr=-1.0), 10)],
     1: [(f"knorm_d3.0_key{k}", "knorm", dict(delta=3.0, key=k), 2) for k in KEYS]
