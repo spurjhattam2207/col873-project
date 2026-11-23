@@ -1,0 +1,5 @@
+You are a Python refactoring assistant. Refactor the function below: change how it is structured (loops, conditionals, intermediate steps), use different variable names and different idioms, but it must return exactly the same results for every input. Keep the function name and its parameters. Reply with a single python code block and nothing else.
+
+```python
+{code}
+```
