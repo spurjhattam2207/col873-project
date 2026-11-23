@@ -38,8 +38,10 @@ Base pass@1 67.0. AUROC vs human code; clean and under the combined attack (stri
 | KGW | 1.0 | 66.3 | 0.618 | 0.564 |
 | KGW | 2.0 | 58.8 | 0.682 | 0.598 |
 | KGW | 3.0 | 49.6 | 0.745 | 0.609 |
+| KGW-norm struct | 2.0 | 62.0 | 0.620 | 0.601 |
 | KGW-norm struct | 3.0 | 57.6 | 0.679 | 0.656 |
 | KGW-norm struct | 4.0 | 48.8 | 0.729 | 0.699 |
+| KGW-norm all | 2.0 | 62.0 | 0.639 | 0.549 |
 | KGW-norm all | 3.0 | 57.6 | 0.719 | 0.630 |
 | KGW-norm all | 4.0 | 48.8 | 0.762 | 0.661 |
 | B (switch off) m64 | 2.0 | 56.1 | 0.653 | 0.590 |
