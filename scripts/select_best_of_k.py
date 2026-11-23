@@ -74,6 +74,8 @@ for spec in sys.argv[1:]:
     pick = {"none": None,
             "clean": [int(np.argmax([s["identity"] for s in S[i]])) for i in range(n_prob)],
             "robust": [int(np.argmax([min(s["identity"], s["combo"]) for s in S[i]])) for i in range(n_prob)]}
+    json.dump(dict(cell=cell, detector=det_spec, floor=FLOOR, picks={m: v for m, v in pick.items() if v is not None}),
+              open(f"results/raw/picks_{cell}_{det_spec.replace(':', '-')}.json", "w"))
     for mode, sel in pick.items():
         pos = {a: [np.array([s[a] for s in S[i]]) if sel is None else np.array([S[i][sel[i]][a]]) for i in range(n_prob)]
                for a in ATK}
