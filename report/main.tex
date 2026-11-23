@@ -22,8 +22,8 @@ We make three changes to the standard recipe and measure each against matched pa
 First, we seed the green list on a normalised lexical context instead of the previous token, which makes the seed invariant to comments, whitespace and renaming (KGW-norm).
 Second, we pick the delivered sample from $k=10$ by watermark strength, with the combined attack simulated at selection time.
 Third, we report every number under one scoring convention, with and without a floor on the number of scored pairs.
-KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and its quality is stable across keys (pass@1 standard deviation $0.4$ points over five keys against $5.4$ for KGW). Its AUROC advantage under the combined attack on the default key ($+0.09$) is not robust: averaged over five keys KGW is slightly ahead in absolute AUROC ($0.646$ against $0.616$) at $4.7$ points lower pass@1, and on Qwen2.5-Coder the difference is within noise.
-Best-of-10 selection (default key) raises AUROC by $0.09$ to $0.16$ at a cost of $4$ to $6$ points of pass@1, about four times more AUROC per point of pass@1 than raising the bias.
+KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and its quality is stable across keys (pass@1 standard deviation $0.4$ points over five keys against $5.4$ for KGW). Its AUROC advantage under the combined attack on the default key ($+0.09$) does not hold up: on five other keys KGW is ahead in absolute AUROC at similar or lower pass@1, and on Qwen2.5-Coder the difference is within noise.
+Best-of-10 selection is the result that replicates: on three keys it raises combined-attack AUROC by $0.12$ to $0.16$ for both KGW and KGW-norm, at a cost of $0$ to $6$ points of pass@1 and ten times the generation, and it buys about four times more AUROC per point of pass@1 than raising the bias. It is tuned against the edits it simulates and does not carry over to an LLM paraphrase.
 A language-model paraphrase defeats every detector we tried, and we explain why.
 \end{abstract}
 
@@ -89,7 +89,26 @@ KGW $\delta{=}3$ & 49.6 & 0.751 & 0.630 \\
 \caption{Best-of-10 selection (floor 5). Paired change in pass@1: $-5.8$ $[-9.8,-2.0]$ for KGW-norm and $-3.2$ $[-8.5,+2.6]$ for KGW.}
 \label{tab:select}
 \end{table}
-Selection raises AUROC by $0.12$ to $0.16$ and the intervals of selected and unselected rows do not overlap. It costs pass@1 and $k$ times the generation. Per point of pass@1 lost it buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. After selection KGW-norm struct keeps retention about $0.94$ and KGW about $0.75$. Most of the gain arrives early (Figure~\ref{fig:scaling}): $k=3$ lifts the combined-attack AUROC of KGW-norm struct from $0.657$ to $0.729$ for $1.7$ points of pass@1, and $k=5$ to $0.754$ for $2.6$, so $k=3$ to $5$ is the practical setting. Selection is tuned on the same $164$ problems that are scored, so these numbers are optimistic; the held-out test is the paraphrase attack (Section~\ref{sec:para}), and selection does not pass it: the selected programs score $0.54$ to $0.59$ AUROC after a Llama paraphrase, against $0.51$ to $0.57$ unselected, with overlapping intervals. Selection helps against the edits it simulated and not against rewriting.
+Selection raises AUROC by $0.12$ to $0.16$ and the intervals of selected and unselected rows do not overlap. It costs pass@1 and $k$ times the generation. Per point of pass@1 lost it buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. After selection KGW-norm struct keeps retention about $0.94$ and KGW about $0.75$. Most of the gain arrives early (Figure~\ref{fig:scaling}): $k=3$ lifts the combined-attack AUROC of KGW-norm struct from $0.657$ to $0.729$ for $1.7$ points of pass@1, and $k=5$ to $0.754$ for $2.6$, so $k=3$ to $5$ is the practical setting. \begin{table}[t]
+\centering\small
+\begin{tabular}{llcccc}
+\toprule
+key & method & $k$ & pass@1 & clean & combo \\
+\midrule
+102 & KGW $\delta{=}3$ & 1 & 53.5 & 0.786 & 0.652 \\
+ &  & 10 & 48.3 & 0.859 & 0.810 \\
+ & KGW-norm struct & 1 & 57.6 & 0.636 & 0.592 \\
+ &  & 10 & 57.7 & 0.752 & 0.713 \\
+103 & KGW $\delta{=}3$ & 1 & 57.4 & 0.793 & 0.636 \\
+ &  & 10 & 57.9 & 0.863 & 0.776 \\
+ & KGW-norm struct & 1 & 57.9 & 0.636 & 0.607 \\
+ &  & 10 & 53.2 & 0.778 & 0.761 \\
+\bottomrule
+\end{tabular}
+\caption{Best-of-$k$ on two further keys (ten samples per problem, floor 5, robust pick). The default key gives the same picture (Table~\ref{tab:select}).}
+\label{tab:keys}
+\end{table}
+Selection replicates on both new keys for both methods. On these keys KGW is ahead of KGW-norm in absolute AUROC, before and after selection (for example key 103 at $k=10$: $0.776$ against $0.761$ combined and $0.863$ against $0.778$ clean), at matched pass@1 on key 103 before selection ($57.4$ against $57.9$). Selection is tuned on the same $164$ problems that are scored, so these numbers are optimistic; the held-out test is the paraphrase attack (Section~\ref{sec:para}), and selection does not pass it: the selected programs score $0.54$ to $0.59$ AUROC after a Llama paraphrase, against $0.51$ to $0.57$ unselected, with overlapping intervals. Selection helps against the edits it simulated and not against rewriting.
 
 \begin{figure}[t]
 \centering
