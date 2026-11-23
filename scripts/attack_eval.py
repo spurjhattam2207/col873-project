@@ -16,7 +16,9 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, ".")
 from src import evalgen, kgw, transforms as T
 
-V = 96640  # hash domain used by the KGW sweep
+import os
+V = int(os.environ.get("WM_VOCAB", 96640))  # hash domain used by the KGW sweep (151936 for Qwen)
+TOKENIZER = os.environ.get("TOKENIZER", "infly/OpenCoder-1.5B-Instruct")
 MIN_TOK = 20
 ATTACKS = ["identity", "black", "ruff", "strip", "rename", "combo"]
 
@@ -144,6 +146,8 @@ def load_source(task, probs, src):
     if src in RL:
         return [g[:2] for g in json.load(open(RL[src]))[task]["gens"][:n]], None
     kind, name = src.split("_", 1)
+    if kind == "k7b":  # Qwen base, HumanEval, first two samples per problem
+        return [c[:2] for c in json.load(open("results/raw/k7b/k7b_humaneval.json"))[name]["gens"][:n]], None
     if kind in ("k1", "k1b"):  # K1 cell, first two samples per problem like the older runs
         for g in (0, 1):
             d = json.load(open(f"results/raw/{kind}/{kind}_{g}.json"))
@@ -167,7 +171,7 @@ def main():
     a = ap.parse_args()
 
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(TOKENIZER, trust_remote_code=True)
     probs, _ = evalgen.load_task(a.task, a.limit)
     comps, stored = load_source(a.task, probs, a.source)
     table = eval_texts(a.task, probs, comps, make_detector(a.detector, tok))

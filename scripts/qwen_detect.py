@@ -2,9 +2,10 @@
 
 Qwen has its own tokenizer and output vocabulary (stored in the K7 JSON), so KGW hashes over that vocabulary.
 Completion text only, h=1, dedupe, z = 0 under the floor (20 and 5). Bootstrap CI over problems.
-usage: python scripts/qwen_detect.py > results/qwen_detect.md
+usage: K7DIR=k7b python scripts/qwen_detect.py > results/qwen_base_detect.md   (K7DIR=k7 for the Instruct run)
 """
 import json
+import os
 import sys
 
 import numpy as np
@@ -15,7 +16,8 @@ from attack_report import auroc
 from src import evalgen, kgw, norm
 from transformers import AutoTokenizer
 
-tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-Coder-1.5B-Instruct", trust_remote_code=True)
+DIR = os.environ.get("K7DIR", "k7")  # k7 = Instruct, k7b = base
+tok = AutoTokenizer.from_pretrained("Qwen/Qwen2.5-Coder-1.5B" + ("-Instruct" if DIR == "k7" else ""), trust_remote_code=True)
 vocab = norm.NormVocab(tok)
 rng = np.random.default_rng(0)
 B = 1000
@@ -42,11 +44,11 @@ def ci(pos, neg):
     return np.percentile(d, [2.5, 97.5])
 
 
-print("# Qwen2.5-Coder-1.5B-Instruct: clean detection\n")
-print("Raw-prompt harness (no chat template), n=5, completion-only text, h=1 with dedupe. AUROC of the watermarked "
+print(f"# Qwen2.5-Coder-1.5B{'-Instruct' if DIR == 'k7' else ''}: clean detection\n")
+print("Raw-prompt harness (no chat template), n=5 (HumanEval) and n=2 (MBPP, base run), completion-only text, h=1 with dedupe. AUROC of the watermarked "
       f"cell against human canonical solutions and against the base samples; z=0 under the floor. 95% CI over problems ({B} resamples, seed 0).\n")
 for task in ("humaneval", "mbpp"):
-    d = json.load(open(f"results/raw/k7/k7_{task}.json"))
+    d = json.load(open(f"results/raw/{DIR}/{DIR}_{task}.json"))
     V = d["base"]["vocab"]
     probs, _ = evalgen.load_task(task)
     det = detectors(V)

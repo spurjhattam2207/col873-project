@@ -10,7 +10,7 @@ import sys
 
 sys.path.insert(0, ".")
 sys.path.insert(0, "scripts")
-from attack_eval import ATTACKS, make_detector
+from attack_eval import ATTACKS, TOKENIZER, make_detector
 
 
 def main():
@@ -21,7 +21,7 @@ def main():
     ap.add_argument("files", nargs="+")
     a = ap.parse_args()
     from transformers import AutoTokenizer
-    tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remote_code=True)
+    tok = AutoTokenizer.from_pretrained(TOKENIZER, trust_remote_code=True)
     if a.min_tok is not None:
         import attack_eval
         attack_eval.MIN_TOK = a.min_tok
