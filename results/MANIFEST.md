@@ -1,0 +1,34 @@
+# Results manifest
+
+Every table and figure with the command that regenerates it. Run from the repo root with the venv active
+(`pip install -r requirements.txt`). Raw generations and scores are in `results/raw/` (not tracked, see README).
+
+Scoring convention everywhere: completion-only (the entry function body, signature and docstring dropped),
+first h=1 position skipped, distinct (context, token) pairs, z = 0 when fewer than 20 pairs are scored (primary).
+A second table applies a floor of 5 to every method alike. Confidence intervals are bootstrap over problems
+(1000 resamples, seed 0).
+
+| Output | Command | Needs |
+| --- | --- | --- |
+| `results/robustness_existing.md`, `fig_retention.png` | `python scripts/attack_report.py --methods label:prefix:source ...` (see the file header) | `results/raw/attack_he_*.json` from `scripts/attack_eval.py` |
+| `results/pair_survival.md` | `python scripts/pair_survival.py` | tokenizer only |
+| `results/norm_notes.md` | written from `python scripts/norm_checks.py` | tokenizer only |
+| `results/robustness_k1.md` (floor 20), `robustness_k1_floor5.md` | `scripts/attack_eval.py --source k1_<cell> --detector ...`, then `scripts/attack_rescore.py [--min-tok 5]`, then `scripts/attack_report.py` | K1 JSON (`kaggle/k1_headline`) |
+| `results/robustness_k1b.md`, `robustness_k1b_floor5.md` | same, with `k1b_<cell>` sources | K1b JSON (`kaggle/k1b_bfix`) |
+| paired bootstrap differences (printed, not saved) | `python scripts/paired_boot.py A=prefix:source B=prefix:source` | rescored attack JSONs |
+| `results/iso_pass.md`, `fig_tradeoff.png` | `python scripts/iso_pass.py > results/iso_pass.md` | K1 and K1b JSON and the rescored attack JSONs |
+| `results/paraphrase_notes.md` | `python scripts/paraphrase_eval.py --out results/raw/paraphrase_scores.json`, `python scripts/paraphrase_survival.py` | K2 JSON (`kaggle/k2_paraphrase`) |
+| `results/pack_detect.md` | `python scripts/pack_detect.py > results/pack_detect.md` | K4 JSON (`kaggle/k4_pack`) |
+| `results/qwen_detect.md` | `python scripts/qwen_detect.py > results/qwen_detect.md` | K7 JSON (`kaggle/k7_qwen`, `kaggle/k7b_qwen_base`) |
+
+Kernels are pushed with `python scripts/make_pkg_kernel.py <dir>` followed by `kaggle kernels push -p kaggle/<dir>`.
+The kernel builder embeds `src/` so a kernel needs no network access to the repo.
+
+| Kernel | What it ran |
+| --- | --- |
+| `kaggle/k1_headline` | base, KGW delta 1/2/3, KGW-norm delta 2/3/4, SWEET, B (switch at 0.5), B-norm, HumanEval n=10 |
+| `kaggle/k1b_bfix` | B and B-norm with the head switch off, HumanEval n=10 |
+| `kaggle/k2_paraphrase` | Llama-3.1-8B-Instruct paraphrase of K1 programs |
+| `kaggle/k4_pack` | HumanEvalPack Java and JS, n=5 |
+| `kaggle/k7_qwen`, `kaggle/k7b_qwen_base` | Qwen2.5-Coder, instruct and base, HumanEval and MBPP |
+| `kaggle/k8_ablate` | structural-only bias, key variance, h and gamma ablations |
