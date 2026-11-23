@@ -17,42 +17,98 @@
 \maketitle
 
 \begin{abstract}
-TODO after the number freeze (24 Nov).
+Code is hard to watermark because most of its tokens are forced. We study green/red list watermarks on a 1.5B code model and ask what survives the edits a user would actually make: reformatting, renaming and paraphrasing.
+We make three changes to the standard recipe and measure each against matched pass@1.
+First, we seed the green list on a normalised lexical context instead of the previous token, which makes the seed invariant to comments, whitespace and renaming (KGW-norm).
+Second, we pick the delivered sample from $k=10$ by watermark strength, with the combined attack simulated at selection time.
+Third, we report every number under one scoring convention, with and without a floor on the number of scored pairs.
+KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and gains $+0.09$ AUROC (95\% CI $[0.03, 0.15]$) over KGW under the combined attack at matched pass@1.
+Best-of-10 selection raises AUROC by $0.12$ to $0.16$ at a cost of $4$ to $6$ points of pass@1, about four times more AUROC per point of pass@1 than raising the bias.
+A language-model paraphrase defeats every detector we tried, and we explain why.
 \end{abstract}
 
 \section{Introduction}
-TODO (team writes this in their own words). Points to cover: low entropy in code, the calibration problem of learned detectors, our contributions.
+\textbf{(Team to rewrite in their own words.)} Watermarks that bias token sampling toward a keyed green list work well on prose and poorly on code, where many positions have only one sensible token. A detector for code also has to be calibrated: a score that flags human code is worse than no detector. We measure both problems, and we test whether three changes help: a seed that survives edits, selecting the strongest sample, and an honest scoring protocol.
+Contributions: (1) KGW-norm and a mechanism metric, pair survival, that explains robustness; (2) attack-aware best-of-$k$ selection and its cost; (3) a reproduction of CodeTracer-style RL and of a keyed partition inside a learned head, with the causes of why neither helped; (4) a scoring protocol and results on Python, Java, JavaScript and a second model.
 
 \section{Background and Related Work}
-Green/red list watermarks \citep{kirchenbauer2023watermark}; entropy-gated variants for code \citep{lee2024sweet}; learned token selection and the reference RL setup \citep{guo2025codetracer}; subset-restricted watermarks \citep{kim2026stone}; ACW \citep{acw}.
+Green/red list watermarks \citep{kirchenbauer2023watermark} bias a keyed random half of the vocabulary and detect with a one-proportion $z$-score. SWEET \citep{lee2024sweet} applies the bias only where the next-token entropy is high and scores only those positions, which needs the language model at detection. CodeTracer \citep{guo2025codetracer} learns the green list with a small head trained by reinforcement learning. STONE \citep{kim2026stone} restricts the watermark to a subset of tokens. ACW \citep{acw} is not reproduced here; it needs an offline AST pipeline and a separate policy network.
 
 \section{Setup}
-Models, datasets, completion-only scoring (prompt excluded, first $h$ positions skipped, samples under 20 scored pairs get $z=0$), metrics (parse rate, attacked pass rate, AUROC, TPR at 1\% FPR, retention, bootstrap CIs over problems), attacks (black, ruff, comment/docstring strip, local rename, combination), compute.
+\textbf{Models and data.} OpenCoder-1.5B-Instruct on HumanEval ($164$ problems, $n=10$ samples, temperature $0.2$); Qwen2.5-Coder-1.5B for transfer; HumanEvalPack Java and JavaScript ($n=5$).
+\textbf{Scoring.} Completion only: the prompt is excluded, the entry function body is scored with signature and docstring dropped, the first position is skipped, repeated (context, token) pairs count once, and a sample with fewer than 20 scored pairs gets $z=0$. Every table also has a floor-5 version applied to all methods alike. Intervals are bootstrap over problems ($1000$ resamples, seed $0$).
+\textbf{Attacks.} \emph{black}, \emph{ruff}, \emph{strip} (comments and docstrings), \emph{rename} (locals to \texttt{v1}, \texttt{v2}, \dots) and \emph{combo} (strip, then rename, then black), then re-parse and score the body. Attacked pass rate equals clean pass rate, so no method is robust because the attack broke the code. A Llama-3.1-8B-Instruct paraphrase is the held-out attack.
+\textbf{Metrics.} AUROC against human solutions, retention $=(\mathrm{AUROC}_{\mathrm{attacked}}-0.5)/(\mathrm{AUROC}_{\mathrm{clean}}-0.5)$, pass@1, and the fraction of scored pairs that survive an attack.
 
 \section{Reproducing CodeTracer-Style RL}
-TODO: runs 1 and 2, calibration audit, budget test.
+We trained the head of \citet{guo2025codetracer} with a policy-gradient objective (two runs on Kaggle T4s). Completion-only, the learned detector has AUROC $0.534$ against model negatives and $0.530$ against human code, and it flags about half of human code at $z>4$ under every attack. The head is not calibrated: its false positive rate on human code is the problem, not its recall. A keyed partition inside the head's top-$m$ candidates (idea B) fixes calibration because the key never touches the switch or the candidate set. With the switch left at its default threshold it fires on about two tokens per sample, so those cells are effectively unwatermarked (AUROC exactly $0.5$). With the switch off it works but is no more robust than KGW at matched pass@1.
 
 \section{Methods}
-\subsection{Keyed candidate partition (B)}
-\subsection{Normalised seeding (KGW-norm, B-norm)}
-Lexical units, contexts, token classes, eligibility, pair survival as the mechanism metric.
+\subsection{Normalised seeding (KGW-norm)}
+Code is lexed with pygments. Each unit becomes a norm value: keywords, operators and punctuation keep their text, identifiers become \texttt{ID}, numbers \texttt{NUM}, strings \texttt{STR}, and comments and whitespace are dropped. The seed for position $c$ is a keyed hash of the last unit that ends before $c$ (parentheses, commas and semicolons are skipped, because black and ruff add and remove them). A token's class is its decoded text with whitespace stripped, and one keyed uniform per class decides whether the class is green. The detector needs only the tokenizer and the key. On human code the null is calibrated (five keys, mean $z\approx 0$, no $z>4$), and generation and detection agree on the context at $99.98$--$100\%$ of positions.
+
+\subsection{Best-of-$k$ selection}
+Given $k=10$ samples, we deliver the one with the highest $z$ (\emph{clean}) or the highest $\min(z_{\mathrm{clean}}, z_{\mathrm{combo}})$ (\emph{robust}), simulating the combined attack at selection time. Selection never looks at the tests.
 
 \section{Results}
-\subsection{Main table}
+\subsection{Pass@1 against detection}
+\begin{table}[t]
+\centering\small
+\begin{tabular}{llccc}
+\toprule
+method & $\delta$ & pass@1 & clean & combo \\
+\midrule
+KGW & 2 & 58.8 & 0.682 & 0.598 \\
+KGW & 3 & 49.6 & 0.745 & 0.609 \\
+KGW-norm struct & 3 & 57.6 & 0.679 & 0.656 \\
+KGW-norm struct & 4 & 48.8 & 0.729 & 0.699 \\
+KGW-norm all & 4 & 48.8 & 0.762 & 0.661 \\
+\bottomrule
+\end{tabular}
+\caption{HumanEval, AUROC vs human, floor 5 for every method (base pass@1 $67.0$). \emph{struct} scores structural tokens only, \emph{all} scores every class.}
+\label{tab:main}
+\end{table}
+At the primary floor of $20$ pairs, structural KGW-norm reaches only $0.56$--$0.62$ clean AUROC because just $26$--$31\%$ of samples have $20$ distinct structural pairs. We report the floor-5 table for all methods as the second convention and say so wherever it is used.
+
 \subsection{Robustness}
-\subsection{Transfer and ablations}
+Under the combined attack KGW-norm struct at $\delta=4$ beats KGW at $\delta=3$ (pass@1 $48.8$ against $49.6$) by $+0.089$ AUROC (95\% CI $[+0.029, +0.146]$, paired bootstrap). At $\delta=3$ against $\delta=2$ the gain is $+0.056$ with an interval that includes zero. Clean, black and rename differences are inside noise. Pair survival explains the direction: after rename and strip KGW-norm keeps $99.6$--$100\%$ of pairs and after black or ruff $95$--$99\%$, against $71$--$78\%$ (rename) and $89$--$94\%$ (black) for KGW's previous-token pairs. KGW's AUROC retention under rename is still about one, which we did not explain.
+
+\subsection{Best-of-$k$ selection}
+\begin{table}[t]
+\centering\small
+\begin{tabular}{lccc}
+\toprule
+cell & pass@1 & clean & combo \\
+\midrule
+KGW-norm struct $\delta{=}3$ & 57.6 & 0.680 & 0.657 \\
+\quad robust pick & 51.8 & 0.802 & 0.785 \\
+KGW $\delta{=}3$ & 49.6 & 0.751 & 0.630 \\
+\quad robust pick & 46.3 & 0.828 & 0.745 \\
+\bottomrule
+\end{tabular}
+\caption{Best-of-10 selection (floor 5). Paired change in pass@1: $-5.8$ $[-9.8,-2.0]$ for KGW-norm and $-3.2$ $[-8.5,+2.6]$ for KGW.}
+\label{tab:select}
+\end{table}
+Selection raises AUROC by $0.12$ to $0.16$ and the intervals of selected and unselected rows do not overlap. It costs pass@1 and $k$ times the generation. Per point of pass@1 lost it buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. After selection KGW-norm struct keeps retention about $0.94$ and KGW about $0.75$. Selection is tuned on the same $164$ problems that are scored, so these numbers are optimistic; the held-out test is the paraphrase attack (Section~\ref{sec:para}). \textbf{TODO: K2b result.}
+
+\subsection{Transfer}
+On HumanEvalPack the clean floor-5 AUROC against human code is Java $0.867$ (KGW), $0.705$ (KGW-norm struct), $0.758$ (all); JavaScript $0.894$, $0.792$, $0.808$; KGW is stronger on clean detection in both languages, and it also runs at $2$--$3$ points lower pass@1. Each method's detector scored on the other method's text is near chance ($0.51$--$0.59$). \textbf{TODO: Qwen2.5-Coder, key variance and ablations (K7b, K8).}
 
 \section{Negative Results and Analysis}
-Each negative result with its measured cause.
+\label{sec:para}
+\textbf{Paraphrase.} After a Llama-3.1-8B paraphrase every detector is near chance (AUROC $0.51$--$0.57$), KGW-norm included. A paraphrase keeps $67\%$ of KGW-norm structural pairs and $54\%$ of KGW previous-token pairs; the rest are new pairs that are green at chance and dilute $z$. Norm seeding fixes formatting and renaming, not rewriting.
+\textbf{Structural-only bias.} Biasing only structural tokens barely moves them (green rate $0.447$ to $0.466$, against $0.499$ with all-class bias): structural tokens are mostly forced.
+\textbf{Model-free entropy gate.} Dropping low-entropy pairs using corpus counts changes AUROC by under $0.01$ at one unit of context and is neutral or worse at three. The gate keeps $99$--$100\%$ of pairs at one unit (median next-class entropy $2.5$ nats), and corpus entropy is not the model's entropy at a position, which is why SWEET needs the model.
+\textbf{Learned head and B-norm.} See Section~4; B-norm costs less pass@1 than B but detects weaker than KGW at matched pass.
 
 \section{Limitations and Ethics}
-Single seeds, tokenizer-tied head, false accusations as the real-world cost of a badly calibrated detector.
+One key and one seed for most cells (the five-key run is K8). Selection numbers are in-sample against the combined attack. The learned head is tied to one tokenizer. Floor 5 raises the chance of calling short human code watermarked; at floor 5 the human false positive rate at $z>4$ was $0$ for KGW and KGW-norm. The real cost of a badly calibrated detector is a false accusation, so we report false positive rate on human code beside every detection rate.
 
 \bibliography{refs}
 \bibliographystyle{acl_natbib}
 
 \appendix
-\section{Hyperparameters, Prompts, Compute Ledger}
-TODO.
+\section{Hyperparameters, Prompts and Compute}
+\textbf{TODO.} Paraphrase prompt: \texttt{configs/paraphrase\_prompt.txt}. Commands per table and figure: \texttt{results/MANIFEST.md}.
 
 \end{document}
