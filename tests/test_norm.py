@@ -204,3 +204,29 @@ def test_detect_cli_short_file_and_pvalue(tmp_path, capsys):
     assert "too short" in capsys.readouterr().out
     assert abs(detect.pvalue(0.0) - 0.5) < 1e-9 and detect.pvalue(4.0) < 1e-4
     assert detect.body_of('def g(a):\n    """doc"""\n    return a\n') == "    return a"
+
+
+def test_rl_replay_matches_rollout_policy(vocab):
+    """The update replays the rollout policy: same Gumbel noise, same top-m, same green mask, same switch."""
+    import torch
+    from src import head as H, rl_norm
+    tok, v = vocab
+    n = len(v.dec)
+    torch.manual_seed(0)
+    head = H.Head(n, 2, d_model=16, nhead=2, layers=1, ff=32).eval()
+    with torch.no_grad():
+        head.out.bias[-1] = 1.0  # switch mostly on, so the green mask matters
+    cache = rl_norm.GreenCache(v, 3, 0.5, n, torch.device("cpu"))
+    prompt = tok.encode("def f(xs):\n", add_special_tokens=False)
+    gen = tok.encode(FUNCS[3], add_special_tokens=False)[:40]
+    ids = torch.tensor(prompt + gen)
+    Lp, L, seed = len(prompt), len(gen), 7
+    lm = torch.zeros(L, n)
+    replay = rl_norm.biased_logprobs_norm(lm, head, ids, v, cache, Lp, m=64, delta=2.0, thr=0.5, seed=seed)
+    roll = []
+    for j in range(L):
+        proc = rl_norm.NormHeadProcessor(head, v, cache, Lp, m=64, delta=2.0, thr=0.5, noise_seeds=[seed])
+        sc = proc(ids[None, :Lp + j], torch.zeros(1, n))
+        roll.append(torch.log_softmax(sc[0], -1)[gen[j]])
+    assert torch.allclose(replay.detach(), torch.stack(roll), atol=1e-4)
+    assert (replay.detach() != -torch.log(torch.tensor(float(n)))).any()  # the bias is not a no-op
