@@ -28,3 +28,7 @@ Selection helps every method under the primary convention too, but the ranking o
 ## Scaling with k (results/selection_scaling.md, results/fig_selection_scaling.png)
 
 Subsampling the 10 samples per problem to k and averaging over 30 random subsets (robust pick, floor 5): KGW-norm struct d3 goes from combo AUROC 0.657 (k=1, pass 57.7) to 0.729 at k=3 (pass 56.0), 0.754 at k=5 (55.1), 0.785 at k=10 (51.8). KGW d3 goes from 0.630 (k=1, pass 49.9) to 0.697 at k=3 (48.1), 0.720 at k=5 (47.4), 0.746 at k=10 (46.0). Most of the gain arrives early: k=3 buys about +0.07 combo AUROC for about -1.7 pass@1 points at 3x generation; k=5 about +0.10 for -2.6. The curve flattens, so k=3 to 5 is the practical operating point and k=10 is the upper end we measured.
+
+## Held-out check: the Llama paraphrase of the selected programs (results/paraphrase_selected.md)
+
+Negative. Selection tuned against strip+rename+black does not carry over to an LLM paraphrase: AUROC vs paraphrased human is 0.543 to 0.589 for the selected KGW-norm struct and all, 0.541 to 0.578 for the selected KGW cells (floor 20 and 5), against 0.51 to 0.57 for the unselected programs; every interval overlaps. Cause: the paraphrase keeps only about two thirds of norm pairs (half of KGW pairs) and adds new green-at-chance pairs, so a larger z on the original text is diluted the same way for a selected sample as for an unselected one. The in-sample gains reported above are therefore gains against the simulated edits only.
