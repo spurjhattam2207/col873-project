@@ -14,7 +14,7 @@ import sys
 import time
 
 SMOKE = os.environ.get("RL_SMOKE") == "1"
-# (job, mode, steps, seconds cap): GPU 0 = budget test, GPU 1 = idea A in the first session
+# (mode, steps, seconds cap, optional seed): GPU 0 = budget test, GPU 1 = idea A in the first session
 JOBS = json.loads(os.environ.get("RL_JOBS", '[["ct", 500, 23400], ["A", 250, 23400]]'))
 P_PER_STEP, G, G_REF, MAX_NEW = (1, 2, 2, 40) if SMOKE else (4, 8, 4, 384)
 GAMMA, DELTA, THR, M, KEY = 0.5, 2.0, 0.5, 64, 15485863
@@ -38,7 +38,7 @@ def ensure_tools():
         subprocess.run([sys.executable, "-m", "pip", "install", "-q", "black", "ruff"], check=False)
 
 
-def train(mode, steps, cap):
+def train(mode, steps, cap, seed=1234):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer, LogitsProcessorList
     from src import evalgen, head as H, headwm, norm, rl_norm
@@ -71,9 +71,9 @@ def train(mode, steps, cap):
         r = norm.detect_norm(vocab, ids, h=1, gamma=GAMMA, key=KEY, variant="all")
         return r["z"] if r["n"] >= 5 else 0.0
 
-    rng = random.Random(1234)
+    rng = random.Random(seed)
     order = []
-    tag = f"{mode}"
+    tag = mode if seed == 1234 else f"{mode}_s{seed}"
     log = open(f"{OUT}/grpo_{tag}.jsonl", "a")
     pad_id = tok.pad_token_id
     for step in range(steps):
@@ -182,8 +182,8 @@ def train(mode, steps, cap):
 
 
 if len(sys.argv) > 1 and sys.argv[1] == "job":
-    mode, steps, cap = JOBS[int(sys.argv[2])]
-    train(mode, 3 if SMOKE else steps, cap)
+    mode, steps, cap, *extra = JOBS[int(sys.argv[2])]
+    train(mode, 3 if SMOKE else steps, cap, *extra)
 else:
     ps = [subprocess.Popen([sys.executable, __file__, "job", str(i)], env={**os.environ, "CUDA_VISIBLE_DEVICES": str(i)})
           for i in range(len(JOBS))]
