@@ -57,9 +57,21 @@ def job(which):
         comps = [gens[i] for i in range(len(probs))]
         res, syn = evalgen.score("humaneval", probs, comps)
         s = evalgen.summarize(res, syn)
+        from src import keyed
+
+        def zhead(text):
+            ids = tok.encode(text, add_special_tokens=False)
+            if len(ids) < 3:
+                return 0.0
+            if mode == "ct":
+                return headwm.detect(head, ids, 0.5, THR)["z"]
+            return keyed.detect_keyed_norm(head, vocab, ids, m=M, thr=-1.0 if mode == "sft" else THR)["z"]
+        z_wm = [[zhead(c) for c in cs] for cs in comps]
+        z_h = [zhead("\n" + p["canonical"]) for p in probs]  # the head's own detector on human code
         name = f"{mode}_{step}"
         print(name, json.dumps(s), round(perf["seconds"]), "s", flush=True)
-        out[name] = dict(mode=mode, step=step, summary=s, gens=comps, passed=res, n=N, ids=[p["id"] for p in probs])
+        out[name] = dict(mode=mode, step=step, summary=s, gens=comps, passed=res, n=N, ids=[p["id"] for p in probs],
+                         z_wm=z_wm, z_human=z_h)
         json.dump(out, open(out_path, "w"))
 
 
