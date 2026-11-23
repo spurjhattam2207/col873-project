@@ -89,7 +89,14 @@ KGW $\delta{=}3$ & 49.6 & 0.751 & 0.630 \\
 \caption{Best-of-10 selection (floor 5). Paired change in pass@1: $-5.8$ $[-9.8,-2.0]$ for KGW-norm and $-3.2$ $[-8.5,+2.6]$ for KGW.}
 \label{tab:select}
 \end{table}
-Selection raises AUROC by $0.12$ to $0.16$ and the intervals of selected and unselected rows do not overlap. It costs pass@1 and $k$ times the generation. Per point of pass@1 lost it buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. After selection KGW-norm struct keeps retention about $0.94$ and KGW about $0.75$. Selection is tuned on the same $164$ problems that are scored, so these numbers are optimistic; the held-out test is the paraphrase attack (Section~\ref{sec:para}). \textbf{TODO: K2b result.}
+Selection raises AUROC by $0.12$ to $0.16$ and the intervals of selected and unselected rows do not overlap. It costs pass@1 and $k$ times the generation. Per point of pass@1 lost it buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. After selection KGW-norm struct keeps retention about $0.94$ and KGW about $0.75$. Most of the gain arrives early (Figure~\ref{fig:scaling}): $k=3$ lifts the combined-attack AUROC of KGW-norm struct from $0.657$ to $0.729$ for $1.7$ points of pass@1, and $k=5$ to $0.754$ for $2.6$, so $k=3$ to $5$ is the practical setting. Selection is tuned on the same $164$ problems that are scored, so these numbers are optimistic; the held-out test is the paraphrase attack (Section~\ref{sec:para}). \textbf{TODO: K2b result.}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{../results/fig_selection_scaling.png}
+\caption{Best-of-$k$ with the robust pick: combined-attack AUROC (left) and pass@1 (right) against the number of candidates $k$, averaged over 30 random subsets of the 10 samples per problem (floor 5).}
+\label{fig:scaling}
+\end{figure}
 
 \subsection{Transfer}
 On HumanEvalPack the clean floor-5 AUROC against human code is Java $0.867$ (KGW), $0.705$ (KGW-norm struct), $0.758$ (all); JavaScript $0.894$, $0.792$, $0.808$; KGW is stronger on clean detection in both languages, and it also runs at $2$--$3$ points lower pass@1. Each method's detector scored on the other method's text is near chance ($0.51$--$0.59$). On Qwen2.5-Coder-1.5B (base, HumanEval, floor 5) the retention advantage replicates: under the combined attack KGW-norm struct keeps $0.95$ of its AUROC and KGW at $\delta=3$ keeps $0.81$. The absolute gain does not: the paired difference in combined-attack AUROC is $-0.019$ $[-0.087, +0.050]$ against KGW $\delta=3$ and $+0.021$ $[-0.045, +0.084]$ against $\delta=2$, so the $+0.09$ we see on OpenCoder is not a property of norm seeding that carries across models. On MBPP the clean AUROC of KGW-norm scoring all classes ($0.887$) is close to KGW at $\delta=3$ ($0.896$), at similar pass@1. \textbf{TODO: key variance and ablations (K8).}
