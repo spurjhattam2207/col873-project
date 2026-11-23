@@ -116,6 +116,10 @@ One key and one seed for most cells (the five-key run is K8). Selection numbers 
 
 \appendix
 \section{Hyperparameters, Prompts and Compute}
-\textbf{TODO.} Paraphrase prompt: \texttt{configs/paraphrase\_prompt.txt}. Commands per table and figure: \texttt{results/MANIFEST.md}.
+\textbf{Generation.} Temperature $0.2$, top-$p$ $0.95$, at most $512$ new tokens, stop words from bigcode-evaluation-harness (\texttt{\textbackslash nclass}, \texttt{\textbackslash ndef}, \texttt{\textbackslash n\#}, \texttt{\textbackslash nprint}, \texttt{\textbackslash nif}, a closing code fence). Watermark: $\gamma=0.5$, $h=1$, key $15485863$, bias $\delta$ as stated; KGW hashes over a vocabulary of $96640$ (the model output size, which is larger than the tokenizer). Qwen2.5-Coder hashes over $151936$.
+\textbf{KGW-norm.} Parentheses, commas and semicolons are skipped when forming the context. A token that starts with whitespace sees the last unit as closed; any other token does not see a unit that ends exactly at the cursor, because that unit may still grow. A completion with fewer than $20$ distinct scored pairs has $z=0$ (floor $20$); the floor-$5$ tables use $5$.
+\textbf{Selection.} $k$ samples per problem; the robust pick maximises $\min(z_{\mathrm{clean}}, z_{\mathrm{combo}})$ with floor $5$; the choice never uses the tests.
+\textbf{Paraphrase attack.} Llama-3.1-8B-Instruct in fp16 split over two T4s, temperature $0.2$, top-$p$ $0.95$, at most $768$ new tokens, chat template, one sample per program. The prompt is: ``Rewrite the following Python function so that it behaves exactly the same but looks different. Rename variables, reorder independent statements and restructure the logic where it is safe to do so. Keep the function name and signature. Output only the code in one python code block, with no explanation.'' followed by the code in a fenced block.
+\textbf{Compute.} All generation ran on Kaggle T4$\times$2 notebooks, two independent jobs per session, one per GPU. Wall time per kernel: K1 (OpenCoder, $16$ cells) $4.5$ h; K1b (B and B-norm, switch off) $3.0$ h; K2 (paraphrase) $1.2$ h; K4 (Java and JS) $1.2$ h; K7 (Qwen Instruct) $4.7$ h; K7b (Qwen base) $3.9$ h. Detection, attacks and the report tables ran on a laptop CPU. Commands for every table and figure are in \texttt{results/MANIFEST.md}.
 
 \end{document}
