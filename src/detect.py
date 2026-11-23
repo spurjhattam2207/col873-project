@@ -3,7 +3,8 @@
     python -m src.detect --method kgw-norm file.py
     python -m src.detect --method kgw --key 15485863 file.py --floor 20
 
-Scores the function body (signature and docstring dropped) when the file parses, otherwise the whole text.
+Scores the first function body (signature and docstring dropped) when the file parses, otherwise the whole text;
+--whole scores the whole file, which is what you want for a module with many functions.
 z is 0 and the verdict is "too short" when fewer than --floor distinct pairs are scored.
 kgw-norm needs only the tokenizer and the key; there is no model.
 """
@@ -38,10 +39,10 @@ def pvalue(z):
     return 0.5 * math.erfc(z / math.sqrt(2))
 
 
-def score(text, method, key, variant="struct", tok=None):
+def score(text, method, key, variant="struct", tok=None, whole=False):
     from transformers import AutoTokenizer
     tok = tok or AutoTokenizer.from_pretrained(TOKENIZER, trust_remote_code=True)
-    ids = tok.encode(body_of(text), add_special_tokens=False)
+    ids = tok.encode(text if whole else body_of(text), add_special_tokens=False)
     if method == "kgw":
         from src import kgw
         r = kgw.detect_ids(ids, VOCAB, h=1, key=key, dedupe=True)
@@ -58,8 +59,9 @@ def main(argv=None):
     ap.add_argument("--variant", choices=["struct", "all"], default="struct", help="kgw-norm: score structural tokens or all")
     ap.add_argument("--key", type=int, default=15485863)
     ap.add_argument("--floor", type=int, default=20, help="minimum distinct pairs for a non-zero z")
+    ap.add_argument("--whole", action="store_true", help="score the whole file (a module with many functions), not only the first function")
     a = ap.parse_args(argv)
-    z, n = score(open(a.file).read(), a.method, a.key, a.variant)
+    z, n = score(open(a.file).read(), a.method, a.key, a.variant, whole=a.whole)
     if n < a.floor:
         print(f"scored pairs: {n} (under the floor of {a.floor}): too short to call, z = 0")
         return
