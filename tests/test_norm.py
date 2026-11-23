@@ -194,3 +194,13 @@ def test_other_languages_units_are_formatting_invariant():
         assert a == [u for u in b] or [x for x in a if x != ";"] == [x for x in b if x != ";"]
     finally:
         norm.use_lang("python")
+
+
+def test_detect_cli_short_file_and_pvalue(tmp_path, capsys):
+    from src import detect
+    f = tmp_path / "a.py"
+    f.write_text("def f(x):\n    return x + 1\n")
+    detect.main([str(f), "--method", "kgw-norm"])
+    assert "too short" in capsys.readouterr().out
+    assert abs(detect.pvalue(0.0) - 0.5) < 1e-9 and detect.pvalue(4.0) < 1e-4
+    assert detect.body_of('def g(a):\n    """doc"""\n    return a\n') == "    return a"
