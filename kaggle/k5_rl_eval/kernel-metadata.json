@@ -1,0 +1,17 @@
+{
+  "id": "spurjhattam2207/col873-k5-rl-eval",
+  "title": "col873-k5-rl-eval",
+  "code_file": "run.py",
+  "language": "python",
+  "kernel_type": "script",
+  "is_private": true,
+  "enable_gpu": true,
+  "enable_internet": true,
+  "dataset_sources": [],
+  "competition_sources": [],
+  "kernel_sources": [
+    "spurjhattam2207/col873-k3-rl",
+    "spurjhattam2207/col873-grpo",
+    "spurjhattam2207/col873-k3c-rl"
+  ]
+}
