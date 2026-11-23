@@ -22,7 +22,7 @@ We make three changes to the standard recipe and measure each against matched pa
 First, we seed the green list on a normalised lexical context instead of the previous token, which makes the seed invariant to comments, whitespace and renaming (KGW-norm).
 Second, we pick the delivered sample from $k=10$ by watermark strength, with the combined attack simulated at selection time.
 Third, we report every number under one scoring convention, with and without a floor on the number of scored pairs.
-KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and gains $+0.09$ AUROC (95\% CI $[0.03, 0.15]$) over KGW under the combined attack at matched pass@1.
+KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and gains $+0.09$ AUROC (95\% CI $[0.03, 0.15]$) over KGW under the combined attack at matched pass@1 on OpenCoder; on Qwen2.5-Coder the retention advantage replicates but the absolute gain is within noise.
 Best-of-10 selection raises AUROC by $0.12$ to $0.16$ at a cost of $4$ to $6$ points of pass@1, about four times more AUROC per point of pass@1 than raising the bias.
 A language-model paraphrase defeats every detector we tried, and we explain why.
 \end{abstract}
