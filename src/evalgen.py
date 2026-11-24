@@ -19,6 +19,7 @@ HE_STOP = ["\nclass", "\ndef", "\n#", "\n@", "\nprint", "\nif", "\n```", "<file_
 MBPP_STOP = ["\nclass", "\nassert", '\n"""', "\nprint", "\nif", "\n<|/", "\n```"]
 
 
+DEVICE = os.environ.get("WM_DEVICE", "cuda")  # cuda on Kaggle; mps or cpu for a local run
 LAST_VOCAB = None  # output vocab of the last model loaded, the watermark needs it
 
 
@@ -105,6 +106,14 @@ def summarize(res, syn):
                 pass1=100.0 * sum(flat) / len(flat), syntax_err=100.0 * sum(sflat) / len(sflat))
 
 
+def _empty_cache():
+    import torch
+    if DEVICE == "cuda":
+        torch.cuda.empty_cache()
+    elif DEVICE == "mps":
+        torch.mps.empty_cache()
+
+
 def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=None, make_processors=None):
     import torch
     from transformers import AutoModelForCausalLM, AutoTokenizer
@@ -115,7 +124,7 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
         tok.pad_token = tok.eos_token
     global LAST_VOCAB
     model = AutoModelForCausalLM.from_pretrained(
-        model_id, torch_dtype=torch.float16, attn_implementation="sdpa", trust_remote_code=True).cuda().eval()
+        model_id, torch_dtype=torch.float16, attn_implementation="sdpa", trust_remote_code=True).to(DEVICE).eval()
     LAST_VOCAB = model.get_output_embeddings().weight.shape[0]
     idx = list(range(len(probs)))
     if shard:
@@ -127,7 +136,7 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
     new_tokens, t0 = 0, time.time()
     def run_chunk(chunk):
         nonlocal new_tokens
-        enc = tok([probs[i]["prompt"] for i in chunk], return_tensors="pt", padding=True).to("cuda")
+        enc = tok([probs[i]["prompt"] for i in chunk], return_tensors="pt", padding=True).to(DEVICE)
         g = None
         try:
             with torch.no_grad():
@@ -142,7 +151,7 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
         if g is None:
             del enc
             gc.collect()
-            torch.cuda.empty_cache()
+            _empty_cache()
             if len(chunk) == 1:
                 raise RuntimeError(f"OOM on a single problem {probs[chunk[0]]['id']}")
             h = len(chunk) // 2
@@ -154,14 +163,14 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
         for r, i in enumerate(chunk):
             out[i] = [cut_at_stop(t, stop) for t in texts[r * n:(r + 1) * n]]
         new_tokens += int((gen != tok.pad_token_id).sum())
-        peak[0] = max(peak[0], torch.cuda.max_memory_allocated() / 2**30)
+        peak[0] = max(peak[0], torch.cuda.max_memory_allocated() / 2**30 if DEVICE == "cuda" else 0.0)
 
     for b in range(0, len(idx), bs):
         run_chunk(idx[b:b + bs])
     dt = time.time() - t0
     del model
     gc.collect()
-    torch.cuda.empty_cache()
+    _empty_cache()
     return out, dict(seconds=dt, new_tokens=new_tokens, tok_per_s=new_tokens / max(dt, 1e-9),
                      peak_gib=peak[0])
 

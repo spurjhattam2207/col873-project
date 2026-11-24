@@ -71,6 +71,8 @@ KGW-norm struct & 3 & 57.6 & 1.8 & 0.587 & 0.581 & 0.679 & 0.656 \\
 KGW-norm struct & 4 & 48.8 & 5.1 & 0.619 & 0.608 & 0.729 & 0.699 \\
 KGW-norm all & 3 & 57.6 & 1.8 & 0.710 & 0.638 & 0.719 & 0.630 \\
 KGW-norm all & 4 & 48.8 & 5.1 & 0.732 & 0.652 & 0.762 & 0.661 \\
+SWEET, $\tau{=}0.9$ & 3 & 58.5 & 0.6 & 0.518 & 0.517 & 0.684 & 0.616 \\
+SWEET, $\tau{=}0.6$ & 3 & 54.3 & 0.5 & 0.559 & 0.538 & 0.728 & 0.622 \\
 B (switch off), $m{=}64$ & 3 & 45.1 & 1.3 & 0.691 & 0.652 & 0.695 & 0.621 \\
 B-norm, $m{=}64$ & 3 & 57.8 & 1.6 & 0.608 & 0.573 & 0.695 & 0.668 \\
 \bottomrule
@@ -78,7 +80,7 @@ B-norm, $m{=}64$ & 3 & 57.8 & 1.6 & 0.608 & 0.573 & 0.695 & 0.668 \\
 \caption{HumanEval, OpenCoder-1.5B-Instruct, default key, AUROC against human code on clean and combined-attack text (base pass@1 $67.0$). \emph{struct} scores structural tokens only, \emph{all} scores every class. Floor is the minimum number of distinct scored pairs for a non-zero $z$. Syntax errors are the share of completions that do not parse.}
 \label{tab:main}
 \end{table*}
-Table~\ref{tab:main} is the trade-off. Every method pays pass@1 for detection, and no method at a pass@1 near the base model is detectable: at $\delta=1$ KGW-norm costs $0.8$ points and has AUROC $0.55$. At the primary floor of $20$ pairs structural KGW-norm reaches only $0.56$--$0.62$ clean AUROC because just $26$--$31\%$ of samples have $20$ distinct structural pairs; at floor $5$ it reaches $0.62$--$0.73$. We report both floors for all methods. At floor $5$ the human false positive rate at $z>4$ is $0$ of $164$ for KGW and for KGW-norm.
+Table~\ref{tab:main} is the trade-off. SWEET \citep{lee2024sweet} needs the language model at detection (one forward pass to find the high-entropy positions) and, at the same pass@1, matches KGW at floor $5$ ($0.684$ at pass@1 $58.5$ against $0.682$ for KGW at $58.8$) but collapses at floor $20$ because few positions clear the entropy threshold. Every method pays pass@1 for detection, and no method at a pass@1 near the base model is detectable: at $\delta=1$ KGW-norm costs $0.8$ points and has AUROC $0.55$. At the primary floor of $20$ pairs structural KGW-norm reaches only $0.56$--$0.62$ clean AUROC because just $26$--$31\%$ of samples have $20$ distinct structural pairs; at floor $5$ it reaches $0.62$--$0.73$. We report both floors for all methods. At floor $5$ the human false positive rate at $z>4$ is $0$ of $164$ for KGW and for KGW-norm.
 
 \begin{figure}[t]
 \centering

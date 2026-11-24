@@ -19,6 +19,7 @@ V, B = 96640, 1000
 ATK = ("identity", "black", "ruff", "strip", "rename", "combo")
 rng = np.random.default_rng(0)
 ent = json.load(open("results/raw/k11/k11_sweet.json"))
+keymap = json.load(open("results/raw/k11_keymap.json"))
 k1 = {}
 for g in (0, 1):
     k1.update(json.load(open(f"results/raw/k1/k1_{g}.json")))
@@ -26,7 +27,7 @@ CELLS = {"sweet_t0.9_d2.0": 0.9, "sweet_t0.9_d3.0": 0.9, "sweet_t0.6_d3.0": 0.6}
 
 
 def z(key, tau, floor):
-    r = ent.get(key)
+    r = ent.get(str(keymap[key])) if key in keymap else None
     if r is None:
         return 0.0
     ids, e = r["ids"], r["ent"]

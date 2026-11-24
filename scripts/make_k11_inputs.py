@@ -12,18 +12,25 @@ from src import evalgen
 
 probs, _ = evalgen.load_task("humaneval")
 ATK = ("identity", "black", "ruff", "strip", "rename", "combo")
-items = []
+uniq, ukeys, keymap = [], {}, {}  # each distinct (problem, body) is sent once; keymap sends every key to its entry
+def add(key, i, body):
+    k = (i, body)
+    if k not in ukeys:
+        ukeys[k] = len(uniq)
+        uniq.append(dict(u=len(uniq), i=i, body=body))
+    keymap[key] = ukeys[k]
 for cell in ("sweet_t0.9_d2.0", "sweet_t0.9_d3.0", "sweet_t0.6_d3.0"):
     d = json.load(open(f"results/raw/attack_he_k1_{cell}.json"))
     for atk in ATK:
         for i, row in enumerate(d["attacks"][atk]):
             for j, x in enumerate(row):
                 if x["body"]:
-                    items.append(dict(key=f"{cell}|{atk}|{i}|{j}", prompt=probs[i]["prompt"], body=x["body"]))
+                    add(f"{cell}|{atk}|{i}|{j}", i, x["body"])
 d = json.load(open("results/raw/attack_he_human.json"))
 for atk in ATK:
     for i, row in enumerate(d["attacks"][atk]):
         if row[0]["body"]:
-            items.append(dict(key=f"human|{atk}|{i}|0", prompt=probs[i]["prompt"], body=row[0]["body"]))
-json.dump(items, open("kaggle/k11_sweet/inputs.json", "w"))
-print(len(items), "bodies")
+            add(f"human|{atk}|{i}|0", i, row[0]["body"])
+json.dump(uniq, open("kaggle/k11_sweet/inputs.json", "w"))
+json.dump(keymap, open("results/raw/k11_keymap.json", "w"))
+print(len(uniq), "unique bodies for", len(keymap), "keys")
