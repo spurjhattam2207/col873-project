@@ -24,7 +24,7 @@ Second, we pick the delivered sample from $k$ candidates by watermark strength, 
 Third, we report every number under one scoring convention, with and without a floor on the number of scored pairs.
 KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and its quality is stable across keys (pass@1 standard deviation $0.4$ points over five keys against $5.4$ for KGW). Its AUROC advantage under the combined attack on the default key ($+0.09$) does not hold up: on five other keys KGW is ahead in absolute AUROC at similar or lower pass@1, and on Qwen2.5-Coder the difference is within noise.
 Best-of-$k$ selection is the result that replicates: on three keys it raises combined-attack AUROC by $0.12$ to $0.16$ at $k=10$ for both KGW and KGW-norm, at a cost of $0$ to $6$ points of pass@1 and $k$ times the generation, and it buys about four times more AUROC per point of pass@1 than raising the bias. It is tuned against the edits it simulates and does not carry over to an LLM paraphrase, which defeats every detector we tried. We explain why.
-On the RL side, a longer run of the CodeTracer-style head makes its calibration worse (human false positives rise from $35\%$ to $83\%$ between $100$ and $500$ steps), while a head that only chooses where to bias, with the key deciding green and an attack-aware reward, has no human false positives and gains $4$ to $8.5$ points of pass@1 over the SFT head at the same AUROC, though it does not beat the KGW trade-off.
+On the RL side, a longer run of the CodeTracer-style head makes its calibration worse (human false positives rise from $35\%$ to $83\%$ between $100$ and $500$ steps), while a head that only chooses where to bias, with the key deciding green and an attack-aware reward, has no human false positives and gains $4$ to $8.5$ points of pass@1 over the SFT head at the same AUROC, though it does not beat the KGW trade-off on its own. Stacked with best-of-$k$ selection, one seed reaches pass@1 $65.7$ (base $67.0$) at combined-attack AUROC $0.70$, about four points above KGW at the same detection; a second seed and the test-free variant are level with KGW.
 \end{abstract}
 
 % TEAM: rewrite the introduction and the conclusion in your own words before submitting.
@@ -196,6 +196,25 @@ C, 200 steps & 61.3 & 0.608 & 0.000 & $+2.4$ $[-1.2,+6.7]$ \\
 \end{figure}
 \textbf{Budget test.} More steps make the head worse at its job. The head's own $z$ on its samples rises from $2.2$ to $5.8$ over the run, but the excess over unbiased text from the same head stays flat ($0.17$ at the start, $0.15$ at the end), so the head learns to call language-model text green in general. On human code the false positive rate at $z>4$ goes from $0.35$ at $100$ steps to $0.83$ at $500$ and the AUROC falls to chance (Figure~\ref{fig:budget}). Within this range the problem is the method, and more budget amplifies it.
 \textbf{Idea A.} Because the key decides green, the head cannot make human code look green: $0$ of $164$ human solutions exceed $z=4$ at every checkpoint. Against the SFT head with its switch forced on, A gains $+4.9$ to $+8.5$ points of pass@1 (intervals exclude zero) at the same AUROC, and the second seed gains $+4.0$ to $+5.8$ (the last interval includes zero). The head learned where to place the bias so that quality is spared. It does not beat the plain baseline: A at pass@1 $67.4$ has AUROC $0.615$, and KGW at $\delta=1$ has pass@1 $66.3$ and AUROC $0.618$. Under the combined attack the head-free norm detector gives AUROC $0.55$ to $0.60$ on these heads, about the same as the SFT head.
+\textbf{RL head with selection.} We then stacked the trained heads with best-of-$k$ selection (ten samples per problem, floor 5, head-free structural detector, Table~\ref{tab:rlsel}). At $k=10$ the first seed of idea A has pass@1 $65.7$ (base $67.0$) with clean AUROC $0.710$ and combined-attack AUROC $0.703$, about four points of pass@1 above KGW at $\delta=1$ (pass@1 $61.6$, AUROC $0.716$ and $0.688$) at the same detection. The second seed, idea C and the SFT head do not show this: they are level with KGW at low delta ($61.8$, $60.4$ and $60.2$ pass@1). With two seeds and $164$ problems we read this as a suggestive gain for one seed, not an established one.
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{lcccc}
+\toprule
+method & $k$ & pass@1 & clean & combo \\
+\midrule
+A, seed 1 & 1 & 64.9 & 0.607 & 0.589 \\
+ & 10 & 65.7 & 0.710 & 0.703 \\
+A, seed 2 & 10 & 61.8 & 0.689 & 0.680 \\
+C & 10 & 60.4 & 0.700 & 0.694 \\
+SFT head, switch on & 10 & 60.2 & 0.718 & 0.710 \\
+KGW $\delta{=}1$ & 10 & 61.6 & 0.716 & 0.688 \\
+KGW $\delta{=}2$ & 10 & 56.5 & 0.780 & 0.731 \\
+\bottomrule
+\end{tabular}
+\caption{Best-of-$k$ on the RL heads (robust pick, floor 5). The heads use the head-free structural norm detector, KGW its own detector on the default key.}
+\label{tab:rlsel}
+\end{table}
 \textbf{Idea C.} The test-free reward works about as well: pass@1 $61.3$ to $62.2$, between $1.5$ and $6$ points below A, with intervals against the SFT head that include zero. The static ladder is enough to keep the head from damaging the code.
 
 \section{Negative Results and Analysis}

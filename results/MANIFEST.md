@@ -32,3 +32,9 @@ The kernel builder embeds `src/` so a kernel needs no network access to the repo
 | `kaggle/k4_pack` | HumanEvalPack Java and JS, n=5 |
 | `kaggle/k7_qwen`, `kaggle/k7b_qwen_base` | Qwen2.5-Coder, instruct and base, HumanEval and MBPP |
 | `kaggle/k8_ablate` | structural-only bias, key variance, h and gamma ablations |
+
+| RL runs | Command | Needs |
+| --- | --- | --- |
+| `results/rl_training.md`, `fig_rl_curves.png` | `python scripts/rl_curves.py > results/rl_training.md` | GRPO logs from `kaggle/k3_rl`, `kaggle/k3c_rl` |
+| `results/rl_eval.md`, `fig_rl_budget.png` | `python scripts/rl_eval.py > results/rl_eval.md`; `python scripts/rl_budget_fig.py` | K5 JSON (`kaggle/k5_rl_eval`) |
+| `results/rl_select.md` | `python scripts/rl_select.py > results/rl_select.md` | K10 JSON (`kaggle/k10_rl_select`) and K1 |
