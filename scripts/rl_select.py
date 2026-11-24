@@ -27,10 +27,9 @@ human = json.load(open("results/raw/attack_he_human.json"))
 k10 = {}
 for g in (0, 1):
     k10.update(json.load(open(f"results/raw/k10/k10_{g}.json")))
-import os
-for g in (0, 1):
-    if os.path.exists(f"results/raw/k10b/k10b_{g}.json"):
-        k10.update(json.load(open(f"results/raw/k10b/k10b_{g}.json")))
+import glob
+for f in sorted(glob.glob("results/raw/k10b/rlgen_*.json")):  # idea A seeds 3 and 4, generated on Colab
+    k10.update(json.load(open(f)))
 k1 = {}
 for g in (0, 1):
     k1.update(json.load(open(f"results/raw/k1/k1_{g}.json")))
@@ -48,6 +47,7 @@ print("Robust pick among k random samples of the 10 per problem (mean of 30 subs
       "(`struct` scores structural tokens, `all` every class); KGW uses its own detector. KGW is on the default key.\n")
 print("| method | detector | k | pass@1 | clean | combo |\n| --- | --- | --- | --- | --- | --- |")
 detcache = {}
+rows = []
 for label, src, cell, spec in plan:
     if cell not in src:
         continue
@@ -76,3 +76,13 @@ for label, src, cell, spec in plan:
             res.append((100 * passed[ar, sel].mean(), auroc(S[ar, sel, 0], hz["identity"]), auroc(S[ar, sel, 1], hz["combo"])))
         m = np.mean(res, 0)
         print(f"| {label} | {spec.split(':')[-1]} | {k} | {m[0]:.1f} | {m[1]:.3f} | {m[2]:.3f} |", flush=True)
+        rows.append((label, spec.split(":")[-1], k, m))
+
+# mean and spread over the idea A seeds (structural scoring), the comparison that decides whether the gain is real
+print("\n## Idea A over seeds (structural scoring)\n")
+print("| k | seeds | pass@1 mean (sd) | clean mean (sd) | combo mean (sd) |\n| --- | --- | --- | --- | --- |")
+for k in KS:
+    sel = [r[3] for r in rows if r[0].startswith("A") and r[1] == "struct" and r[2] == k]
+    if sel:
+        a = np.array(sel)
+        print(f"| {k} | {len(sel)} | {a[:, 0].mean():.1f} ({a[:, 0].std():.1f}) | {a[:, 1].mean():.3f} ({a[:, 1].std():.3f}) | {a[:, 2].mean():.3f} ({a[:, 2].std():.3f}) |")
