@@ -13,6 +13,12 @@
 | idea A, seed 2 | 250 | first 25 | 0.570 | 0.479 | 0.327 | 0.521 |
 | idea A, seed 2 | 250 | middle 25 | 0.533 | 0.435 | 0.360 | 0.583 |
 | idea A, seed 2 | 250 | last 25 | 0.558 | 0.456 | 0.376 | 0.547 |
+| idea A, seed 3 | 250 | first 25 | 0.515 | 0.453 | 0.238 | 0.389 |
+| idea A, seed 3 | 250 | middle 25 | 0.520 | 0.432 | 0.325 | 0.546 |
+| idea A, seed 3 | 250 | last 25 | 0.570 | 0.471 | 0.370 | 0.509 |
+| idea A, seed 4 | 250 | first 25 | 0.530 | 0.459 | 0.242 | 0.445 |
+| idea A, seed 4 | 250 | middle 25 | 0.484 | 0.385 | 0.360 | 0.592 |
+| idea A, seed 4 | 250 | last 25 | 0.544 | 0.435 | 0.411 | 0.534 |
 | idea C (static reward) | 250 | first 25 | 0.853 | 0.446 | 0.257 | 0.463 |
 | idea C (static reward) | 250 | middle 25 | 0.829 | 0.430 | 0.334 | 0.557 |
 | idea C (static reward) | 250 | last 25 | 0.903 | 0.475 | 0.349 | 0.594 |

@@ -1,6 +1,6 @@
 """Training curves and summary table for the RL runs (budget test ct, ideas A and C), from the GRPO logs.
 
-Reads results/raw/k3/grpo_{ct,A}.jsonl and results/raw/k3c/grpo_{C,A_s2}.jsonl; writes results/fig_rl_curves.png and prints
+Reads results/raw/k3/grpo_{ct,A}.jsonl, results/raw/k3c/grpo_{C,A_s2}.jsonl and results/raw/k3d/grpo_{A_s3,A_s4}.jsonl; writes results/fig_rl_curves.png and prints
 a table of 25-step means at the start, the middle and the end of each run.
 usage: python scripts/rl_curves.py > results/rl_training.md
 """
@@ -16,6 +16,8 @@ import matplotlib.pyplot as plt
 RUNS = {"budget test (CodeTracer-style, 500 steps)": "results/raw/k3/grpo_ct.jsonl",
         "idea A, seed 1": "results/raw/k3/grpo_A.jsonl",
         "idea A, seed 2": "results/raw/k3c/grpo_A_s2.jsonl",
+        "idea A, seed 3": "results/raw/k3d/grpo_A_s3.jsonl",
+        "idea A, seed 4": "results/raw/k3d/grpo_A_s4.jsonl",
         "idea C (static reward)": "results/raw/k3c/grpo_C.jsonl"}
 runs = {n: [json.loads(l) for l in open(f)] for n, f in RUNS.items() if os.path.exists(f)}
 print("# RL training logs (MBPP-train, 4 prompts x 8 rollouts per step)\n")
