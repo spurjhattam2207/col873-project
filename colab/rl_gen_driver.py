@@ -19,6 +19,11 @@ from src import evalgen, head as H, norm, rl_norm
 
 MODEL = "infly/OpenCoder-1.5B-Instruct"
 NAME, PATH = os.environ["HEAD_NAME"], os.environ["HEAD_PATH"]
+if not os.path.exists(PATH):  # the head arrives as 40 MB pieces (Colab's upload endpoint rejects one 470 MB file)
+    import glob
+    with open(PATH, "wb") as out:
+        for piece in sorted(glob.glob(f"/content/parts/{NAME}.part_*")):
+            out.write(open(piece, "rb").read())
 N, BS, DELTA, THR, M, KEY = 10, 4, 2.0, 0.5, 64, 15485863
 tok = AutoTokenizer.from_pretrained(MODEL, trust_remote_code=True)
 vocab = norm.NormVocab(tok)
