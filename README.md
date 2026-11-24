@@ -19,6 +19,10 @@ Models: OpenCoder-1.5B-Instruct (main) and Qwen2.5-Coder-1.5B (transfer).
 - `third_party/CodeTracer`: vendored copy of the public CodeTracer repo (TimeLovercc/CodeTracer), unmodified.
   Our head follows its architecture and its straight-through idea; the stop words follow bigcode-evaluation-harness.
 
+## Trained heads
+
+The RL heads and the SFT head are on Hugging Face at `spurjhattam2207/col873-code-watermark-heads` (model card in `hf/README.md`, upload script `scripts/hf_upload.py`). The repository is private until the team makes it public.
+
 ## Install and test
 
     python -m venv .venv && . .venv/bin/activate
