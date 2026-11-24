@@ -38,3 +38,7 @@ The kernel builder embeds `src/` so a kernel needs no network access to the repo
 | `results/rl_training.md`, `fig_rl_curves.png` | `python scripts/rl_curves.py > results/rl_training.md` | GRPO logs from `kaggle/k3_rl`, `kaggle/k3c_rl` |
 | `results/rl_eval.md`, `fig_rl_budget.png` | `python scripts/rl_eval.py > results/rl_eval.md`; `python scripts/rl_budget_fig.py` | K5 JSON (`kaggle/k5_rl_eval`) |
 | `results/rl_select.md` | `python scripts/rl_select.py > results/rl_select.md` | K10 JSON (`kaggle/k10_rl_select`) and K1 |
+| `results/mbpp_detect.md` | `python scripts/mbpp_detect.py > results/mbpp_detect.md` | Colab MBPP generations (`colab/mbpp_driver.py`, `scripts/colab_mbpp_run2.sh`) |
+| `results/sweet_eval.md` | `python scripts/sweet_entropy_local.py` then `python scripts/sweet_eval.py > results/sweet_eval.md` | K1 SWEET attack JSONs, `kaggle/k11_sweet/inputs.json` |
+| idea A seeds 3 and 4 samples | `scripts/colab_rl_gen_run3.sh` (Colab, `colab/rl_gen_driver.py`) | heads from `kaggle/k3d_rl` |
+
