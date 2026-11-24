@@ -27,12 +27,18 @@ human = json.load(open("results/raw/attack_he_human.json"))
 k10 = {}
 for g in (0, 1):
     k10.update(json.load(open(f"results/raw/k10/k10_{g}.json")))
+import os
+for g in (0, 1):
+    if os.path.exists(f"results/raw/k10b/k10b_{g}.json"):
+        k10.update(json.load(open(f"results/raw/k10b/k10b_{g}.json")))
 k1 = {}
 for g in (0, 1):
     k1.update(json.load(open(f"results/raw/k1/k1_{g}.json")))
 # (label, source dict, cell, detector spec)
 plan = [("A, 200 steps", k10, "A_200", "norm:struct"), ("A, 200 steps", k10, "A_200", "norm:all"),
         ("A seed 2, 200 steps", k10, "A_s2_200", "norm:struct"), ("A seed 2, 200 steps", k10, "A_s2_200", "norm:all"),
+        ("A seed 3, 200 steps", k10, "A_s3_200", "norm:struct"), ("A seed 3, 200 steps", k10, "A_s3_200", "norm:all"),
+        ("A seed 4, 200 steps", k10, "A_s4_200", "norm:struct"), ("A seed 4, 200 steps", k10, "A_s4_200", "norm:all"),
         ("C, 200 steps", k10, "C_200", "norm:struct"), ("C, 200 steps", k10, "C_200", "norm:all"),
         ("SFT head, switch on", k10, "sft_0", "norm:struct"), ("SFT head, switch on", k10, "sft_0", "norm:all"),
         ("KGW d1", k1, "kgw_d1.0", "kgw"), ("KGW d2", k1, "kgw_d2.0", "kgw")]
