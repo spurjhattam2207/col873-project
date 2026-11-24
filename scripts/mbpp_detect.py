@@ -49,8 +49,9 @@ print("# OpenCoder-1.5B-Instruct on MBPP-test: pass@1 and clean detection\n")
 print("Colab generations, n=2, completion-only text, h=1 with dedupe. AUROC of the watermarked cell against human canonical "
       f"solutions and the base samples; z=0 under the floor. 95% CI over problems ({B} resamples, seed 0).\n")
 d = {}
-for cell in ("base", "kgw_d1.0", "kgw_d2.0", "kgw_d3.0", "knorm_d3.0"):
-    d.update(json.load(open(f"results/raw/colab/mbpp_{cell}.json")))
+import glob
+for f in sorted(glob.glob("results/raw/colab/mbpp_*.json")):
+    d.update(json.load(open(f)))
 V = d["base"]["vocab"]
 probs, _ = evalgen.load_task("mbpp")
 det = detectors(V)
@@ -60,7 +61,13 @@ for dn, f in det.items():
     cache[("human", dn)] = [[f(p["canonical"])] for p in probs]
     for cell in d:
         cache[(cell, dn)] = [[f(t) for t in ts] for ts in d[cell]["gens"]]
-for cell, dn in (("kgw_d1.0", "kgw"), ("kgw_d2.0", "kgw"), ("kgw_d3.0", "kgw"), ("knorm_d3.0", "norm:struct"), ("knorm_d3.0", "norm:all")):
+def delta(c):
+    return float(c.split("_d")[1])
+
+
+order = [(c, "kgw") for c in sorted((c for c in d if c.startswith("kgw")), key=delta)]
+order += [(c, dn) for c in sorted((c for c in d if c.startswith("knorm")), key=delta) for dn in ("norm:struct", "norm:all")]
+for cell, dn in order:
     p1, se = d[cell]["summary"]["pass1"], d[cell]["summary"]["syntax_err"]
     for floor in (20, 5):
         def z(rows):
