@@ -23,8 +23,8 @@ First, we seed the green list on a normalised lexical context instead of the pre
 Second, we pick the delivered sample from $k$ candidates by watermark strength, with the combined attack simulated at selection time.
 Third, we report every number under one scoring convention, with and without a floor on the number of scored pairs.
 KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and its quality is stable across keys (pass@1 standard deviation $0.4$ points over five keys against $5.4$ for KGW). Its AUROC advantage under the combined attack on the default key ($+0.09$) does not hold up: on five other keys KGW is ahead in absolute AUROC at similar or lower pass@1, and on Qwen2.5-Coder the difference is within noise.
-Best-of-$k$ selection is the result that replicates: on three keys it raises combined-attack AUROC by $0.12$ to $0.16$ at $k=10$ for both KGW and KGW-norm, at a cost of $0$ to $6$ points of pass@1 and $k$ times the generation, and it buys about four times more AUROC per point of pass@1 than raising the bias. It is tuned against the edits it simulates and does not carry over to an LLM paraphrase, which defeats every detector we tried. We explain why.
-On the RL side, a longer run of the CodeTracer-style head makes its calibration worse (human false positives rise from $35\%$ to $83\%$ between $100$ and $500$ steps), while a head that only chooses where to bias, with the key deciding green and an attack-aware reward, has no human false positives and gains $4$ to $8.5$ points of pass@1 over the SFT head at the same AUROC, though it does not beat the KGW trade-off on its own. Stacked with best-of-$k$ selection, one seed reaches pass@1 $65.7$ (base $67.0$) at combined-attack AUROC $0.70$, about four points above KGW at the same detection; a second seed and the test-free variant are level with KGW.
+Best-of-$k$ selection is the result that replicates: on three keys it raises combined-attack AUROC by $0.12$ to $0.16$ at $k=10$ for both KGW and KGW-norm, at a cost of $0$ to $6$ points of pass@1 and $k$ times the generation, and, comparing against raising KGW's bias from $\delta=2$ to $3$, it buys about four times more AUROC per point of pass@1 (two bias levels only). It is tuned against the edits it simulates and does not carry over to an LLM paraphrase, which defeats every detector we tried. We explain why.
+On the RL side, a longer run of the CodeTracer-style head makes its calibration worse (human false positives rise from $35\%$ to $83\%$ between $100$ and $500$ steps), while a head that only chooses where to bias, with the key deciding green and an attack-aware reward, has no human false positives and gains $4$ to $8.5$ points of pass@1 over the SFT head with its switch forced on at the same AUROC (one of the six intervals includes zero), but alone only matches KGW at low bias. Stacked with best-of-$k$ selection, one seed reaches pass@1 $65.7$ (base $67.0$) at combined-attack AUROC $0.70$, about four points above KGW at the same detection; a second seed and the test-free variant are level with KGW.
 \end{abstract}
 
 % TEAM: rewrite the introduction and the conclusion in your own words before submitting.
@@ -33,7 +33,7 @@ A green/red list watermark nudges a language model toward a keyed half of the vo
 
 We ask what a code watermark can still do after the edits a user would make, and whether three changes help: a seed that does not depend on formatting, choosing the strongest of several samples, and an honest scoring protocol. The answers are mixed. Seeding on code structure makes the seed invariant to formatting and renaming and makes quality stable across keys, but it does not beat the plain baseline in absolute detection. Choosing the strongest sample is the one change that helps on every key we tried, at a price we measure. A learned head that only chooses where to bias stays calibrated and keeps more quality, while the CodeTracer-style head gets worse with more training. Nothing we built survives an LLM paraphrase, and we say why.
 
-Contributions. (1) KGW-norm and a mechanism metric, pair survival, that explains which edits it is invariant to. (2) Best-of-$k$ selection with the attack simulated at selection time, its cost curve, and its failure on a held-out attack. (3) A reproduction of CodeTracer-style RL with a budget test showing that longer training makes its calibration worse, and a keyed policy, where the head decides where to bias and the key decides green, that stays calibrated and spares more of the model's quality. (4) One scoring protocol, with and without a floor on scored pairs, applied to Python, Java, JavaScript and a second model, with false positives on human code reported next to every detection rate.
+Contributions. (1) KGW-norm, with a mechanism metric, pair survival, that explains which edits it is invariant to; we find it stable across keys but not stronger than the baseline in absolute detection. (2) Best-of-$k$ selection with the attack simulated at selection time, its cost curve, and its failure on a held-out attack. (3) A reproduction of CodeTracer-style RL with a budget test showing that longer training makes its calibration worse, and a keyed policy, where the head decides where to bias and the key decides green, that stays calibrated and spares more of the model's quality. (4) One scoring protocol, with and without a floor on scored pairs, applied to Python, Java, JavaScript and a second model, with false positives on human code reported next to every detection rate.
 
 \section{Background and Related Work}
 Green/red list watermarks \citep{kirchenbauer2023watermark} bias a keyed random half of the vocabulary and detect with a one-proportion $z$-score. SWEET \citep{lee2024sweet} applies the bias only where the next-token entropy is high and scores only those positions, which needs the language model at detection. CodeTracer \citep{guo2025codetracer} learns the green list with a small head trained by reinforcement learning. STONE \citep{kim2026stone} restricts the watermark to a subset of tokens. ACW \citep{li2024acw} is a different family: it is training-free and applies semantics-preserving code transformations after generation instead of biasing tokens, so we cite it and do not reproduce it.
@@ -58,24 +58,24 @@ We trained the head of \citet{guo2025codetracer} with a policy-gradient objectiv
 \subsection{Pass@1 against detection}
 \begin{table*}[t]
 \centering\small
-\begin{tabular}{llccccc}
+\begin{tabular}{llcccccc}
 \toprule
- & & & \multicolumn{2}{c}{floor 20} & \multicolumn{2}{c}{floor 5} \\
-method & $\delta$ & pass@1 & clean & combo & clean & combo \\
+ & & & & \multicolumn{2}{c}{floor 20} & \multicolumn{2}{c}{floor 5} \\
+method & $\delta$ & pass@1 & syn.\ err.\ \% & clean & combo & clean & combo \\
 \midrule
-KGW & 1 & 66.3 & 0.621 & 0.578 & 0.618 & 0.564 \\
-KGW & 2 & 58.8 & 0.677 & 0.606 & 0.682 & 0.598 \\
-KGW & 3 & 49.6 & 0.740 & 0.621 & 0.745 & 0.609 \\
-KGW-norm struct & 2 & 62.0 & 0.557 & 0.547 & 0.620 & 0.601 \\
-KGW-norm struct & 3 & 57.6 & 0.587 & 0.581 & 0.679 & 0.656 \\
-KGW-norm struct & 4 & 48.8 & 0.619 & 0.608 & 0.729 & 0.699 \\
-KGW-norm all & 3 & 57.6 & 0.710 & 0.638 & 0.719 & 0.630 \\
-KGW-norm all & 4 & 48.8 & 0.732 & 0.652 & 0.762 & 0.661 \\
-B (switch off), $m{=}64$ & 3 & 45.1 & 0.691 & 0.652 & 0.695 & 0.621 \\
-B-norm, $m{=}64$ & 3 & 57.8 & 0.608 & 0.573 & 0.695 & 0.668 \\
+KGW & 1 & 66.3 & 0.1 & 0.621 & 0.578 & 0.618 & 0.564 \\
+KGW & 2 & 58.8 & 0.1 & 0.677 & 0.606 & 0.682 & 0.598 \\
+KGW & 3 & 49.6 & 0.7 & 0.740 & 0.621 & 0.745 & 0.609 \\
+KGW-norm struct & 2 & 62.0 & 1.2 & 0.557 & 0.547 & 0.620 & 0.601 \\
+KGW-norm struct & 3 & 57.6 & 1.8 & 0.587 & 0.581 & 0.679 & 0.656 \\
+KGW-norm struct & 4 & 48.8 & 5.1 & 0.619 & 0.608 & 0.729 & 0.699 \\
+KGW-norm all & 3 & 57.6 & 1.8 & 0.710 & 0.638 & 0.719 & 0.630 \\
+KGW-norm all & 4 & 48.8 & 5.1 & 0.732 & 0.652 & 0.762 & 0.661 \\
+B (switch off), $m{=}64$ & 3 & 45.1 & 1.3 & 0.691 & 0.652 & 0.695 & 0.621 \\
+B-norm, $m{=}64$ & 3 & 57.8 & 1.6 & 0.608 & 0.573 & 0.695 & 0.668 \\
 \bottomrule
 \end{tabular}
-\caption{HumanEval, OpenCoder-1.5B-Instruct, default key, AUROC against human code on clean and combined-attack text (base pass@1 $67.0$). \emph{struct} scores structural tokens only, \emph{all} scores every class. Floor is the minimum number of distinct scored pairs for a non-zero $z$.}
+\caption{HumanEval, OpenCoder-1.5B-Instruct, default key, AUROC against human code on clean and combined-attack text (base pass@1 $67.0$). \emph{struct} scores structural tokens only, \emph{all} scores every class. Floor is the minimum number of distinct scored pairs for a non-zero $z$. Syntax errors are the share of completions that do not parse.}
 \label{tab:main}
 \end{table*}
 Table~\ref{tab:main} is the trade-off. Every method pays pass@1 for detection, and no method at a pass@1 near the base model is detectable: at $\delta=1$ KGW-norm costs $0.8$ points and has AUROC $0.55$. At the primary floor of $20$ pairs structural KGW-norm reaches only $0.56$--$0.62$ clean AUROC because just $26$--$31\%$ of samples have $20$ distinct structural pairs; at floor $5$ it reaches $0.62$--$0.73$. We report both floors for all methods. At floor $5$ the human false positive rate at $z>4$ is $0$ of $164$ for KGW and for KGW-norm.
@@ -129,7 +129,7 @@ default & KGW & 1 & 49.9 & 0.752 & 0.630 \\
 \caption{Best-of-$k$ with the robust pick on three keys ($\delta=3$, ten samples per problem, floor 5). $k=1$ is an unselected sample.}
 \label{tab:select}
 \end{table}
-Table~\ref{tab:select} shows that selection replicates on all three keys for both methods. The paired change in pass@1 on the default key is $-5.8$ $[-9.8,-2.0]$ for KGW-norm and $-3.2$ $[-8.5,+2.6]$ for KGW. Higher-$z$ samples are slightly lower quality because more of their tokens were pushed to the green side. Per point of pass@1 lost, selection buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$. Most of the gain arrives early (Figure~\ref{fig:scaling}): $k=3$ lifts the combined-attack AUROC of KGW-norm struct from $0.657$ to $0.729$ for $1.7$ points of pass@1, and $k=5$ to $0.754$ for $2.6$, so $k=3$ to $5$ is the practical setting. After selection KGW stays ahead of KGW-norm in absolute AUROC on the two new keys. Selection is tuned on the same $164$ problems that are scored; the held-out test is the paraphrase attack in Section~\ref{sec:para}, and it does not pass.
+Table~\ref{tab:select} shows that selection replicates on all three keys for both methods. The paired change in pass@1 on the default key is $-5.8$ $[-9.8,-2.0]$ for KGW-norm and $-3.2$ $[-8.5,+2.6]$ for KGW. Higher-$z$ samples are slightly lower quality because more of their tokens were pushed to the green side. Per point of pass@1 lost, selection buys about $0.026$ clean AUROC, against about $0.006$ for raising KGW's bias from $2$ to $3$ (a comparison of two bias levels only). Most of the gain arrives early (Figure~\ref{fig:scaling}): $k=3$ lifts the combined-attack AUROC of KGW-norm struct from $0.657$ to $0.729$ for $1.7$ points of pass@1, and $k=5$ to $0.754$ for $2.6$, so $k=3$ to $5$ is the practical setting. After selection KGW stays ahead of KGW-norm in absolute AUROC on the two new keys. Selection is tuned on the same $164$ problems that are scored; the held-out test is the paraphrase attack in Section~\ref{sec:para}, and it does not pass.
 
 \begin{figure}[t]
 \centering
@@ -169,7 +169,7 @@ Biasing only structural tokens at $\delta=2,3,4,6$ gives pass@1 $62.8, 59.9, 46.
 
 \subsection{RL: the budget test and the keyed policy}
 We ran three further GRPO runs on MBPP-train ($4$ prompts times $8$ rollouts a step, $34$ to $65$ s a step on a T4): the CodeTracer-style head for $500$ steps with a checkpoint every $100$ (the budget test); a head under the keyed B-norm policy, where the head picks where to bias and the candidates and the key picks green, with reward pass plus the clipped excess of the attacked $z$ over unbiased rollouts (idea A, two seeds, $250$ steps); and the same with the test-based pass term replaced by a static ladder, $0$ if the code does not parse, $0.5$ if ruff reports F-class errors and $1$ if clean (idea C). Every head was then evaluated on HumanEval ($n=2$ per problem) with its own detector, and the human solutions were scored by the same detector.
-\begin{table}[t]
+\begin{table*}[t]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
 \begin{tabular}{lcccc}
 \toprule
@@ -187,7 +187,7 @@ C, 200 steps & 61.3 & 0.608 & 0.000 & $+2.4$ $[-1.2,+6.7]$ \\
 \end{tabular}
 \caption{RL heads on HumanEval. AUROC and false positive rate (share of human solutions with $z>4$) are those of each head's own detector; pass@1 difference is against the SFT head over the same problems.}
 \label{tab:rl}
-\end{table}
+\end{table*}
 \begin{figure}[t]
 \centering
 \includegraphics[width=0.9\columnwidth]{../results/fig_rl_budget.png}
