@@ -48,3 +48,4 @@ The kernel builder embeds `src/` so a kernel needs no network access to the repo
 | `results/qwen_quality.md` | `python scripts/qwen_quality.py > results/qwen_quality.md` | K7b JSON, log-probs under Qwen2.5-Coder-1.5B base on the Apple GPU |
 | `results/mbpp_quality.md` | `python scripts/mbpp_quality.py > results/mbpp_quality.md` | local MBPP six-sample cells, log-probs under OpenCoder on the Apple GPU |
 | `results/h0_eval.md` | `python scripts/local_generate.py --task humaneval --cells knorm0_d2.0 knorm0_d3.0 --n 5 --bs 3 --out results/raw/local/he_knorm0.json`, then `python scripts/h0_eval.py > results/h0_eval.md` | local, context-free class lists |
+| `results/feature_detector.md` | `python scripts/feature_detector.py > results/feature_detector.md` | K2 and K2d paraphrase rows |
