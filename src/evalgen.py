@@ -167,6 +167,8 @@ def generate(model_id, task, probs, stop, n, temp, max_new, bs, seed=0, shard=No
 
     for b in range(0, len(idx), bs):
         run_chunk(idx[b:b + bs])
+        if os.environ.get("WM_PROGRESS"):
+            print(f"progress {min(b + bs, len(idx))}/{len(idx)} problems, {round(time.time() - t0)} s", flush=True)
     dt = time.time() - t0
     del model
     gc.collect()
