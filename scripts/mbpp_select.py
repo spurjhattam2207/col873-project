@@ -23,7 +23,12 @@ tok = AutoTokenizer.from_pretrained("infly/OpenCoder-1.5B-Instruct", trust_remot
 probs, _ = evalgen.load_task("mbpp")
 n_prob = len(probs)
 det = A.make_detector("kgw", tok)
-cells = json.load(open("results/raw/local/mbpp_n6.json"))
+cells = {}
+for f in ("results/raw/local/mbpp_n6.json", "results/raw/local/mbpp_n6_d2.json"):
+    try:
+        cells.update(json.load(open(f)))
+    except FileNotFoundError:
+        pass
 
 
 def z(code):
