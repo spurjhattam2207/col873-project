@@ -42,4 +42,5 @@ The kernel builder embeds `src/` so a kernel needs no network access to the repo
 | `results/sweet_eval.md` | `python scripts/sweet_entropy_local.py` then `python scripts/sweet_eval.py > results/sweet_eval.md` | K1 SWEET attack JSONs, `kaggle/k11_sweet/inputs.json` |
 | idea A seeds 3 and 4 samples | `scripts/colab_rl_gen_run3.sh` (Colab, `colab/rl_gen_driver.py`) | heads from `kaggle/k3d_rl` |
 | `results/mbpp_select.md` | `python scripts/mbpp_select.py > results/mbpp_select.md` | local MBPP six-sample cells (`scripts/local_generate.py --task mbpp --cells kgw_d1.0 --n 6 --bs 3`, Apple GPU) |
+| `results/qwen_select.md` | `python scripts/qwen_select.py > results/qwen_select.md` | K7b JSON (`kaggle/k7b_qwen_base`) |
 
