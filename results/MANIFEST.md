@@ -44,3 +44,5 @@ The kernel builder embeds `src/` so a kernel needs no network access to the repo
 | `results/mbpp_select.md` | `python scripts/mbpp_select.py > results/mbpp_select.md` | local MBPP six-sample cells (`scripts/local_generate.py --task mbpp --cells kgw_d1.0 --n 6 --bs 3`, Apple GPU) |
 | `results/qwen_select.md` | `python scripts/qwen_select.py > results/qwen_select.md` | K7b JSON (`kaggle/k7b_qwen_base`) |
 
+| `results/quality_select.md`, `results/quality_ci.md` | `python scripts/logprob_local.py`, then `python scripts/quality_select.py > results/quality_select.md` and `python scripts/quality_ci.py > results/quality_ci.md` | K1 completions (KGW d1, d2, d3), log-probs under OpenCoder-1.5B-Instruct on the Apple GPU |
+| `results/qwen_quality.md` | `python scripts/qwen_quality.py > results/qwen_quality.md` | K7b JSON, log-probs under Qwen2.5-Coder-1.5B base on the Apple GPU |
