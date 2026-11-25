@@ -172,7 +172,9 @@ cell & pass@1 & syn.\ err.\ \% & floor 20 & floor 5 \\
 base & 54.8 & 4.4 & & \\
 KGW $\delta{=}1$ & 56.9 & 1.6 & 0.481 & 0.481 \\
 KGW $\delta{=}2$ & 52.5 & 1.5 & 0.583 & 0.589 \\
+KGW $\delta{=}2.5$ (Apple GPU) & 52.8 & 1.6 & 0.648 & 0.659 \\
 KGW $\delta{=}3$ & 48.5 & 2.7 & 0.728 & 0.737 \\
+KGW $\delta{=}3$ (Apple GPU) & 51.2 & 3.0 & 0.724 & 0.729 \\
 KGW-norm struct $\delta{=}3$ & 50.4 & 4.9 & 0.547 & 0.644 \\
 KGW-norm all $\delta{=}3$ & 50.4 & 4.9 & 0.694 & 0.708 \\
 \bottomrule
@@ -180,7 +182,7 @@ KGW-norm all $\delta{=}3$ & 50.4 & 4.9 & 0.694 & 0.708 \\
 \caption{OpenCoder-1.5B-Instruct on MBPP-test ($500$ problems, $n=2$): pass@1 and clean AUROC against human solutions.}
 \label{tab:mbpp}
 \end{table}
-On MBPP-test (Table~\ref{tab:mbpp}) KGW at $\delta=1$ is not detectable (AUROC $0.48$) and costs nothing in pass@1. At $\delta=3$ KGW reaches $0.737$ at pass@1 $48.5$. KGW-norm scoring all classes reaches $0.708$ [$0.682$, $0.734$] at pass@1 $50.4$; interpolating KGW linearly between its $\delta=2$ and $\delta=3$ points to the same pass@1 gives about $0.66$, so on MBPP KGW-norm sits above the KGW curve at matched quality (an interpolation, with intervals of about $\pm0.03$). This is the one place where norm seeding is ahead of KGW on clean detection.
+On MBPP-test (Table~\ref{tab:mbpp}) KGW at $\delta=1$ is not detectable (AUROC $0.48$) and costs nothing in pass@1. Two cells were generated on the laptop's Apple GPU because Colab had no GPU free; the same KGW $\delta=3$ setting gives pass@1 $48.5$ on Colab and $51.2$ on the Apple GPU, with AUROC $0.737$ and $0.729$, so the devices agree within sampling noise. At pass@1 close to KGW-norm's $50.4$ (KGW $\delta=3$ at $48.5$ and $51.2$) KGW reaches AUROC $0.73$ at floor $5$, while KGW-norm scoring all classes reaches $0.708$ [$0.681$, $0.735$] and has more syntax errors ($4.9\%$ against about $3\%$). We first read a KGW-norm edge off a linear interpolation between KGW's $\delta=2$ and $3$ points; the measured points show the interpolation was wrong, because KGW's AUROC rises steeply between pass@1 $52.8$ and $51.2$. On MBPP, as elsewhere, KGW-norm does not beat KGW at matched quality.
 
 \subsection{Ablations}
 Biasing only structural tokens at $\delta=2,3,4,6$ gives pass@1 $62.8, 59.9, 46.3, 21.6$ and structural AUROC $0.599, 0.653, 0.702, 0.717$ (floor 5), with syntax errors of $13.7\%$ at $\delta=4$ and $56.5\%$ at $\delta=6$, so it does not beat biasing all classes. Two-unit contexts ($h=2$) and $\gamma=0.25$ at $\delta=3$ give pass@1 $54.5$ and $54.0$ and all-token AUROC $0.667$ and $0.681$: no clear gain.

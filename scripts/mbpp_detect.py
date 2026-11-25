@@ -52,6 +52,9 @@ d = {}
 import glob
 for f in sorted(glob.glob("results/raw/colab/mbpp_*.json")):
     d.update(json.load(open(f)))
+local = json.load(open("results/raw/local/mbpp_local.json")) if os.path.exists("results/raw/local/mbpp_local.json") else {}
+for c, v in local.items():  # generated on the Apple GPU (MPS); the device is part of the cell name
+    d[c + "@mps"] = dict(v, vocab=d["base"]["vocab"])
 V = d["base"]["vocab"]
 probs, _ = evalgen.load_task("mbpp")
 det = detectors(V)
@@ -62,7 +65,7 @@ for dn, f in det.items():
     for cell in d:
         cache[(cell, dn)] = [[f(t) for t in ts] for ts in d[cell]["gens"]]
 def delta(c):
-    return float(c.split("_d")[1])
+    return float(c.split("_d")[1].split("@")[0])
 
 
 order = [(c, "kgw") for c in sorted((c for c in d if c.startswith("kgw")), key=delta)]
