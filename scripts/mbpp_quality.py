@@ -69,3 +69,15 @@ for name, g in cells.items():
         rows.append((nm, passed[ar, pk].mean() * 100, auroc(S[ar, pk, 0], hz["identity"]), auroc(S[ar, pk, 1], hz["combo"])))
     for nm, a_, b_, c_ in rows:
         print(f"| {name} | {nm} | {a_:.1f} | {b_:.3f} | {c_:.3f} |", flush=True)
+    # paired bootstrap over problems: quality+z pick minus the unselected pool
+    rng = np.random.default_rng(0)
+    d = []
+    for _ in range(1000):
+        ix = rng.integers(0, n, n)
+        d.append((100 * (passed[ar, qual][ix].mean() - passed[ix].mean()),
+                  auroc(S[ar, qual, 0][ix], hz["identity"][ix]) - auroc(S[ix, :, 0].ravel(), np.repeat(hz["identity"][ix], k)),
+                  auroc(S[ar, qual, 1][ix], hz["combo"][ix]) - auroc(S[ix, :, 1].ravel(), np.repeat(hz["combo"][ix], k))))
+    ci = np.percentile(d, [2.5, 97.5], axis=0)
+    mid = [rows[2][1] - rows[0][1], rows[2][2] - rows[0][2], rows[2][3] - rows[0][3]]
+    print(f"| {name} | quality+z minus pool (95% CI) | {mid[0]:+.1f} [{ci[0][0]:+.1f}, {ci[1][0]:+.1f}] | "
+          f"{mid[1]:+.3f} [{ci[0][1]:+.3f}, {ci[1][1]:+.3f}] | {mid[2]:+.3f} [{ci[0][2]:+.3f}, {ci[1][2]:+.3f}] |", flush=True)
