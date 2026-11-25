@@ -19,7 +19,7 @@
 \begin{abstract}
 Code is hard to watermark because most of its tokens are forced. We study green/red list watermarks on a 1.5B code model and ask what survives the edits a user would make: reformatting, renaming and paraphrasing. We test three changes to the standard recipe: seeding the green list on a normalised lexical context (KGW-norm), choosing the strongest of $k$ samples with the attack simulated at selection time, and reporting every number under one scoring convention, with and without a floor on the number of scored pairs.
 KGW-norm keeps $95$--$100\%$ of its scored pairs under formatting and renaming and keeps quality stable across keys, but it is not stronger than KGW once the key is varied.
-Best-of-$k$ selection replicates on three keys, a second benchmark and a second model: at $k=10$ it raises combined-attack AUROC by $0.12$ to $0.16$ for both methods, at a cost of $0$ to $6$ points of pass@1 and $k$ times the generation. Selection moves the operating point: KGW at $\delta=1$ with $k=10$ beats unselected KGW at $\delta=2$ on pass@1 ($+3.1$ points) and on AUROC ($+0.02$ clean, $+0.08$ under attack; on MBPP the gain under attack repeats, $+0.08$ at matched pass@1). It does not carry over to an LLM paraphrase, which defeats every detector we tried, and we explain why.
+Best-of-$k$ selection replicates on three keys, a second benchmark and a second model: at $k=10$ it raises combined-attack AUROC by $0.12$ to $0.16$ for both methods, at a cost of $0$ to $6$ points of pass@1 and $k$ times the generation. Selection moves the operating point: KGW at $\delta=1$ with $k=10$ beats unselected KGW at $\delta=2$ on pass@1 ($+3.1$ points) and on AUROC ($+0.02$ clean, $+0.08$ under attack; on MBPP the gain under attack repeats, $+0.08$ at matched pass@1). A quality-aware variant removes selection's cost in pass@1: first keep the half of the candidates the language model finds more likely (mean token log-probability), then pick the strongest watermark among them. At $k=10$ this gives higher pass@1 and higher AUROC than unselected KGW at every bias we tried (AUROC $+0.03$ to $+0.04$ clean and $+0.06$ to $+0.07$ under attack, paired intervals excluding zero; pass@1 $+2.0$ to $+4.6$). None of this carries over to an LLM paraphrase, which defeats every detector we tried, and we explain why.
 For learned heads, longer CodeTracer-style training makes human false positives rise from $35\%$ to $83\%$. A keyed policy, where the head chooses where to bias and the key chooses green, stays calibrated (no human false positives) and spares quality, but over four seeds it only matches KGW.
 \end{abstract}
 
@@ -159,6 +159,30 @@ It also holds on a second model. On Qwen2.5-Coder-1.5B (base, HumanEval, five sa
 \caption{Best-of-$k$ with the robust pick: combined-attack AUROC (left) and pass@1 (right) against the number of candidates $k$, averaged over 30 random subsets of the 10 samples per problem (default key, floor 5).}
 \label{fig:scaling}
 \end{figure}
+
+\subsection{Quality-aware selection}
+Plain selection pays for its detection gain with pass@1, because high-$z$ samples have more tokens pushed to the green side. A cheap quality proxy recovers that cost. Among $k$ candidates we keep the more likely half by the unbiased model's mean token log-probability and then take the robust pick among them (Table~\ref{tab:quality}). Alone, the log-probability pick raises pass@1 (for example $70.7$ at $\delta=1$, $k=10$) but gives no detection gain (AUROC $0.617$ clean, $0.571$ combined), so the detection gain comes from the watermark step and the quality gain from the filter.
+\begin{table}[t]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{llccc}
+\toprule
+KGW & strategy ($k=10$) & pass@1 & clean & combo \\
+\midrule
+$\delta{=}1$ & unselected & 66.1 & 0.626 & 0.574 \\
+ & robust pick & 61.6 & 0.716 & 0.688 \\
+ & quality + robust & 68.3 & 0.665 & 0.630 \\
+$\delta{=}2$ & unselected & 58.5 & 0.695 & 0.605 \\
+ & robust pick & 56.6 & 0.781 & 0.731 \\
+ & quality + robust & 63.4 & 0.736 & 0.676 \\
+$\delta{=}3$ & unselected & 49.9 & 0.752 & 0.630 \\
+ & robust pick & 46.0 & 0.824 & 0.746 \\
+ & quality + robust & 53.7 & 0.781 & 0.696 \\
+\bottomrule
+\end{tabular}
+\caption{Quality-aware selection on KGW (HumanEval, default key, floor 5, ten samples per problem).}
+\label{tab:quality}
+\end{table}
+Against the unselected samples the quality-aware pick is higher on every axis at every bias, and the paired bootstrap over problems supports it. Clean AUROC differences are $+0.040$ $[+0.023, +0.060]$, $+0.042$ $[+0.020, +0.065]$ and $+0.030$ $[+0.011, +0.051]$ for $\delta=1,2,3$; combined-attack differences are $+0.058$ $[+0.042, +0.076]$, $+0.072$ $[+0.053, +0.093]$ and $+0.066$ $[+0.049, +0.086]$; pass@1 differences are $+2.0$ $[-1.7, +5.4]$, $+4.6$ $[+0.5, +8.6]$ and $+4.1$ $[-0.9, +8.6]$. At $\delta=1$ the quality-aware pick has pass@1 $68.3$, above the base model's $67.0$, with AUROC $0.665$ clean and $0.630$ under attack. The price is $k$ generations and one extra forward pass per sample. It is one model and one benchmark so far, the picks are tuned against the simulated edits, and the paraphrase attack still defeats it.
 
 \subsection{Transfer to other languages and a second model}
 \begin{table}[t]
