@@ -60,7 +60,7 @@ def make_detector(spec, tok):
         vocab = norm.NormVocab(tok)
 
         def f(text):
-            r = norm.detect_norm(vocab, tok.encode(text, add_special_tokens=False), variant=args[0])
+            r = norm.detect_norm(vocab, tok.encode(text, add_special_tokens=False), variant=args[0], h=int(args[1]) if len(args) > 1 else 1)
             return r["z"] if r["n"] else 0.0, r["n"]
     elif kind == "kgw":
         def f(text):

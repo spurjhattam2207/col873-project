@@ -1,7 +1,7 @@
 """Local (Apple GPU or CPU) generation and scoring for OpenCoder-1.5B-Instruct cells, same harness as the Kaggle kernels.
 
 usage: WM_DEVICE=mps python scripts/local_generate.py --task mbpp --cells base kgw_d2.0 knorm_d3.0 --n 2 --out results/raw/local_mbpp.json
-Cells: base, kgw_d<delta>, knorm_d<delta>. One cell at a time is written to the output file as it finishes.
+Cells: base, kgw_d<delta>, knorm_d<delta>, knorm0_d<delta> (context-free class lists, h=0). One cell at a time is written to the output file as it finishes.
 """
 import argparse
 import json
@@ -37,7 +37,7 @@ for cell in a.cells:
         from transformers import LogitsProcessorList as L
         if kind == "kgw":
             return L([kgw.KGWProcessor(evalgen.LAST_VOCAB, delta=float(d))])
-        return L([norm.NormProcessor(vocab, plen, delta=float(d), struct_only=False)])
+        return L([norm.NormProcessor(vocab, plen, h=0 if kind == "knorm0" else 1, delta=float(d), struct_only=False)])
     mk.wants_plen = True
     t0 = time.time()
     gens, perf = evalgen.generate(MODEL, a.task, probs, stop, a.n, 0.2, 512, a.bs, make_processors=None if kind == "base" else mk)
