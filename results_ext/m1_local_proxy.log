@@ -1,0 +1,38 @@
+m1_proxy todo 12405
+<unknown>:36: SyntaxWarning: "\p" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\p"? A raw string is also an option.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+W1128 16:11:10.358000 23805 .venv/lib/python3.14/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+Loading weights:   0%|          | 0/165 [00:00<?, ?it/s]Loading weights: 100%|██████████| 165/165 [00:00<00:00, 39201.32it/s]
+[transformers] [1mCodeGenForCausalLM LOAD REPORT[0m from: Salesforce/codegen-350M-mono
+Key                                     | Status     |  | 
+----------------------------------------+------------+--+-
+transformer.h.{0...19}.attn.causal_mask | UNEXPECTED |  | 
+
+Notes:
+- UNEXPECTED:	can be ignored when loading from different task/architecture; not ok if you expect identical arch.
+m1_proxy 0 12405 2 s
+m1_proxy 320 12405 5 s
+m1_proxy 640 12405 8 s
+m1_proxy 960 12405 11 s
+m1_proxy 1280 12405 15 s
+m1_proxy 1600 12405 19 s
+m1_proxy 1920 12405 24 s
+m1_proxy 2240 12405 30 s
+m1_proxy 2560 12405 36 s
+m1_proxy 2880 12405 43 s
+m1_proxy 3200 12405 50 s
+m1_proxy 3520 12405 58 s
+m1_proxy 3840 12405 66 s
+m1_proxy 4160 12405 74 s
+m1_proxy 4480 12405 83 s
+m1_proxy 4800 12405 92 s
+m1_proxy 5120 12405 102 s
+m1_proxy 5440 12405 112 s
+m1_proxy 5760 12405 123 s
+m1_proxy 6080 12405 135 s
+m1_proxy 6400 12405 146 s
+m1_proxy 6720 12405 159 s
+m1_proxy 7040 12405 171 s
+m1_proxy 7360 12405 185 s
+m1_proxy 7680 12405 200 s

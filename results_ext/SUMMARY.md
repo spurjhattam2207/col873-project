@@ -65,3 +65,17 @@ UniXcoder-base mean-pooled, L2-normalised embeddings of the entry-function body,
 | KGW-norm d3 | 0.090 | 0.224 | 2.50 |
 
 Negative result: a paraphrase moves the signature **more than twice as often** as swapping to a different sampled solution of the same problem (centered embeddings: 2.28 and 2.46, same story). Candidates of one problem are near-duplicates in embedding space (about 10% of bits differ, so a 16-bit pattern would differ in under 2 bits between candidates and there is almost nothing to select on), while the Llama rewrite changes the surface enough to flip about 23% of bits. A semantic signature that separates candidates is erased by the paraphrase that is supposed to be survived. No selection, detection or pass@1 was computed; nothing was tuned on paraphrase B.
+
+---
+
+## M4: quality-aware selection on the idea-A heads (status: done)
+
+Table: `m4_heads.md` (both floors, all selections per seed, four-seed mean/sd, paired differences). Code: `ext/m4_eval.py`, `ext/prep_m4.py`; log-probs of the 6,560 head samples under the unbiased OpenCoder computed on the Apple GPU (`ext/m4_local.py`; the Kaggle kernel never left the queue). Same pipeline run for KGW d1 / d2 (it reproduces the report's Table 5 pass@1 of 61.6 for the robust pick).
+
+Quality+robust, four seeds (200-step idea-A heads), floor 5, AUROC vs human, mean (sd over seeds): struct detector clean 0.657 (0.011), combo 0.652 (0.010), pass@1 65.2 to 67.7; all-class detector clean 0.648 (0.009), combo 0.617 (0.011), pass@1 65.2 to 67.1. KGW d1: 0.665 / 0.630, pass@1 68.3; KGW d2: 0.736 / 0.676, pass@1 63.4. Human FPR at z > 4 is 0.0% everywhere.
+
+* Against KGW d2 the heads are clearly worse: clean -0.079 (struct) and -0.088 (all), per-seed 95% intervals exclude 0 in all four seeds; combo -0.024 / -0.058.
+* Against KGW d1 the heads are level: clean -0.008 (struct, per-seed intervals all contain 0), combo +0.022 (sd 0.010 over seeds, every per-seed interval contains 0). The only cell flagged `clears seed spread` (struct vs d1, combo, floor 5) is a gain smaller than the paired bootstrap uncertainty of any single seed (about +-0.06), so we do not count it. At floor 20 the struct detector is 0.08 to 0.14 worse than KGW.
+* Seed spread is small (sd 0.009 to 0.011 AUROC), much smaller than the difference to KGW d2, so the ranking is not a seed artefact.
+
+Interpretation: quality-aware selection helps the heads about as much as it helps KGW (it was the selection that lifted them from about 0.59 unselected to 0.65), but it does not make the heads better than KGW at the same pass@1: at about 65% pass@1 KGW d1 (68.3) and d2 (63.4) bracket the heads and match or beat them. Negative result for the heads as a way to buy detection.
