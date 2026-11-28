@@ -1,0 +1,6 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+<unknown>:36: SyntaxWarning: "\p" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\p"? A raw string is also an option.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+W1128 13:41:00.946000 64222 .venv/lib/python3.14/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/219 [00:00<?, ?it/s]Loading weights:   0%|          | 1/219 [00:00<00:37,  5.82it/s]Loading weights:  72%|███████▏  | 157/219 [00:00<00:00, 710.92it/s]Loading weights: 100%|██████████| 219/219 [00:00<00:00, 657.48it/s]
+done 1640

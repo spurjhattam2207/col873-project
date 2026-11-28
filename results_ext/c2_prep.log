@@ -1,0 +1,9 @@
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+attacked + tested 342 s
+<unknown>:36: SyntaxWarning: "\p" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\p"? A raw string is also an option.
+0 0 s
+3000 6 s
+6000 13 s
+9000 20 s
+12000 27 s
+13912 texts 380 s
