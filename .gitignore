@@ -11,3 +11,8 @@ run.py
 PLAN*.md
 NOTES.md
 HANDOFF.md
+results_ext/raw/m1_gen.jsonl
+results_ext/raw/m1_proxy.jsonl
+results_ext/raw/c1_*.jsonl
+results_ext/kaggle_c1/
+results_ext/raw/*_local.jsonl

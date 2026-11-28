@@ -12,7 +12,7 @@ from ext import common as C, core
 
 ENT = {}
 for src, f in (("gen", "m1_gen"), ("proxy", "m1_proxy")):
-    ENT[src] = {r["h"]: r for r in map(json.loads, open(f"results_ext/raw/{f}.jsonl"))}
+    ENT[src] = {r["h"]: r for r in C.read_gz(f"results_ext/raw/{f}.jsonl.gz")}
 VARIANTS = {"plain": None,
             "EWD, generator, Shannon (primary)": ("gen", "H"),
             "EWD, generator, spike": ("gen", "SE"),
