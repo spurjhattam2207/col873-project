@@ -51,3 +51,17 @@ EWD pooling is not included yet (depends on M1). Human FPR at z > 4 is 0.0% at e
 * Chance band: with 164 problems the pooled sets overlap, so at N >= 50 a small chance difference between the two groups is resolved and AUROC wanders far from 0.5 (the permutation band widens to [0.03, 0.81] at N = 100). Paraphrase B AUROCs such as 0.36 (KGW d3 para5 pick, N=100) are inside that band and mean nothing. Only values outside the band are evidence.
 
 Interpretation: author-level pooling turns a weak per-function signal into a reliable test within 20 functions for clean and mechanically attacked code, and within about 100 for in-sample paraphrase; against a held-out paraphrase it works only for the KGW-norm picks selected with paraphrase feedback, and only at N close to 100 (the maximum our 164 problems support), which also makes that number the least trustworthy one here (sets overlap by about 60%).
+
+---
+
+## M3: semantic-signature selection (status: gate FAILED, M3 stopped as pre-specified)
+
+Table: `m3_gate.md`; code `ext/m3_gate.py`. Threshold fixed in advance: proceed only if (b) candidate-vs-own-paraphrase sign-flip rate / (a) candidate-vs-candidate rate < 0.5.
+UniXcoder-base mean-pooled, L2-normalised embeddings of the entry-function body, b = 16 keyed hyperplanes, rates averaged over 20 keys, 5 candidates per problem with prompt-A paraphrases (the only paraphrases that exist for several candidates).
+
+| cell | (a) candidate vs candidate | (b) candidate vs paraphrase | ratio |
+| --- | --- | --- | --- |
+| KGW d3 | 0.101 | 0.233 | 2.30 |
+| KGW-norm d3 | 0.090 | 0.224 | 2.50 |
+
+Negative result: a paraphrase moves the signature **more than twice as often** as swapping to a different sampled solution of the same problem (centered embeddings: 2.28 and 2.46, same story). Candidates of one problem are near-duplicates in embedding space (about 10% of bits differ, so a 16-bit pattern would differ in under 2 bits between candidates and there is almost nothing to select on), while the Llama rewrite changes the surface enough to flip about 23% of bits. A semantic signature that separates candidates is erased by the paraphrase that is supposed to be survived. No selection, detection or pass@1 was computed; nothing was tuned on paraphrase B.
