@@ -124,3 +124,20 @@ Result: with the prompt in context and their weighting, EWD does help on clean t
 
 ### Raw files (status: done)
 The branch was not pushed, so history was rewritten (`filter-branch` over the 9 branch commits) and the 47 MB `m1_gen.jsonl`, `m1_proxy.jsonl` and the uncompressed C1 jsonl no longer appear in any commit; the `.jsonl.gz` versions are tracked and the uncompressed copies are git-ignored.
+
+## Review round (29 Nov): text fixes, key-permutation null, Figure 3
+
+**M2 null across keys** (`ext/m2_keys.py`, `results_ext/m2_keys.md`; KGW, clean, floor 20, 300 draws per N, 200 random keys, N = 5, 20, 100).
+- Human pooled z across keys is calibrated: mean -0.01 to -0.04, SD 0.96 to 1.00, 0 of 60,000 scores above 4 at every N. The fixed-key drift (mean -0.9 at N=20 under the default key) is a property of the default key: a per-set mean over keys stays within +-0.12.
+- Fixed-key human FPR = 0 is therefore not key luck (random keys also give 0/60,000). But the default key lowers the human scores, which flatters AUROC: against the human z under random keys the same watermarked sets reach 0.73 / 0.95 / 1.00 at N=20 (KGW d1 / d2 / d3 unselected) instead of 0.93 / 0.99 / 1.00 (same-key human sets); 0.95 / 1.00 / 1.00 at N=100.
+- Key-permutation test (p <= 0.01 over 200 keys, min p 1/201): TPR unselected d1 / d2 / d3 = 2 / 11 / 45% at N=5, 8 / 42 / 93% at N=20, 25 / 100 / 100% at N=100; best-of-10 robust d1 / d3 = 6 / 71% (N=5), 19 / 100% (N=20), 94 / 100% (N=100). Human FPR under the same rule 0%.
+- Negative control (unwatermarked OpenCoder samples vs human): AUROC 0.61 / 0.70 / 0.85 (N=5/20/100) under the default key, 0.46 / 0.42 / 0.44 against the random-key human null, at most 0.7% of sets reach p <= 0.01. The default-key AUROC > 0.5 is the key's treatment of human code, not detection of model text; 5.5% / 7.0% / 14% of wrong keys reach that AUROC.
+- Not done: KGW-norm (its hash differs), attacked text, paraphrased text.
+
+**Text fixes** in `report/main_ext.tex`: abstract (about 220 words, no "dead code", pooled numbers = 5.5), paraphrase-B wording ("not detected within our 164 problems; underpowered at N=100", with the chance bands), paraphrase-A 0.976 (5 samples) lies above the upper edge of its band [0.03, 0.82]; the one-sample 0.985 sits on the edge [0.02, 0.98]; Kirchenbauer comparison (800 tokens at FPR 1e-5 after human paraphrase of prose, not comparable); Xu et al. linked to the CodeTracer-style head result (Section 5.8); Section 3 model list, "(base)" marks, floor for Qwen numbers; broken 5.4 sentence; "Five checks"; "Most cells use one seed"; conclusion wording.
+
+**Figure 3** (`ext/m2.py::figure`, `ext/m2_fig.py`): 2x2 panels, at most 5 series each, grey chance band in the paraphrase panels (mean of the series' own bands, which differ by < 0.1), Gaussian-prediction lines dropped.
+
+**Page budget**: body ends on page 8 again. Cut to fit: Figure 1 (pass@1 vs AUROC for every method; Table 1 has the numbers), the RL-heads table (numbers are in the 5.8 prose), the per-point-of-pass@1 sentence in 5.3, two lines of "Smaller negatives", MBPP subsection shortened, frontier figure narrowed (0.85 to 0.62 text width), Limitations tightened; Idea C reduced to one sentence.
+
+**Qwen download**: the huggingface.co route ran at 0.17 MB/s; hf-mirror.com gave 2.3 MB/s on a ranged request and about 0.8 MB/s sustained via `curl -C -` into `/private/tmp/qwen_inst`; `QWEN_DIR=/private/tmp/qwen_inst python -m ext.c1_lp` runs the log-prob pass when the file is complete (a waiter starts it automatically). The Kaggle kernel `col873-ext-c1lp` stayed QUEUED.

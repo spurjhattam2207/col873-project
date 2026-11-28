@@ -7,7 +7,7 @@ from transformers import AutoModelForCausalLM, AutoTokenizer
 
 from ext import common as C, gen
 
-M = "Qwen/Qwen2.5-Coder-1.5B-Instruct"
+M = os.environ.get("QWEN_DIR", "Qwen/Qwen2.5-Coder-1.5B-Instruct")
 dev = "mps"
 tok = AutoTokenizer.from_pretrained(M)
 lm = AutoModelForCausalLM.from_pretrained(M, dtype=torch.float16).to(dev).eval()

@@ -18,3 +18,7 @@ Shared caches (built once): `python -m ext.prep_m1` (attacked texts, `results_ex
 
 Raw generations with key, delta and model per record: `results_ext/raw/c1_*.jsonl.gz`. The K1 / K10 samples of the earlier report remain in `results/raw/` of the main checkout (inventory: `INVENTORY.md`).
 Uncompressed `m1_gen.jsonl`, `m1_proxy.jsonl` and `c1_*.jsonl` are git-ignored; regenerate with `gunzip -k`.
+
+| `results_ext/m2_keys.md`, `m2_keys.json` | `python -m ext.m2_keys 300` | caches, `results_ext/raw/texts.jsonl.gz`, K1 samples (`base` cell for the unwatermarked control), log-probs for the picks |
+| `results_ext/fig_m2_pooled.png` (2x2, chance bands) | `python -m ext.m2_fig` (from `m2_pooled.json`) | `python -m ext.m2` |
+| Qwen weights for `ext.c1_lp` | `curl -L -C - -o /private/tmp/qwen_inst/model.safetensors https://hf-mirror.com/Qwen/Qwen2.5-Coder-1.5B-Instruct/resolve/main/model.safetensors` (+ config, tokenizer files), then `QWEN_DIR=/private/tmp/qwen_inst python -m ext.c1_lp` | hf-mirror was 14x faster than huggingface.co here |

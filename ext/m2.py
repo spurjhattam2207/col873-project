@@ -142,34 +142,42 @@ def main():
 
 
 def figure(allres):
+    """2x2 panels, at most 5 series each; paraphrase panels shade each series' permutation chance band (2.5 to 97.5% of AUROC when the label is exchanged)."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    conds = ["clean", "combo", "paraphrase A", "paraphrase B"]
-    fig, ax = plt.subplots(1, 4, figsize=(17, 3.9), sharey=True)
-    for a, cond in zip(ax, conds):
-        k = 0
-        for r in allres:
-            if r["floor"] != 20 or r["cond"] != cond:
-                continue
-            if cond in ("clean", "combo") and not (r["method"].endswith("unselected") or "quality" in r["method"]):
-                continue
-            if cond in ("clean", "combo") and "KGW-norm" in r["method"] and "unselected" not in r["method"]:
-                continue
-            ys = [r["res"][str(N)]["auroc"] for N in NS]
-            g = [r["res"][str(N)]["gauss"] for N in NS]
-            c = f"C{k % 10}"
-            a.plot(NS, ys, "o-", color=c, ms=3, lw=1, label=r["method"])
-            a.plot(NS, g, ":", color=c, lw=0.8)
-            k += 1
+    from matplotlib.patches import Patch
+    want = {"clean": ["KGW d1 unselected", "KGW d1 best-of-10 robust", "KGW d3 unselected", "KGW d3 best-of-10 robust", "KGW-norm struct d3 unselected"],
+            "combo": ["KGW d1 unselected", "KGW d1 best-of-10 robust", "KGW d3 unselected", "KGW d3 best-of-10 robust", "KGW-norm struct d3 unselected"],
+            "paraphrase A": ["KGW d2 (1 sample)", "KGW d3 (1 sample)", "KGW d3 robust5 pick", "KGW-norm struct d3 (1 sample)", "KGW-norm struct d3 robust5 pick"],
+            "paraphrase B": ["KGW d3 first", "KGW d3 robust5 pick", "KGW-norm struct d3 first", "KGW-norm struct d3 robust5 pick", "KGW-norm struct d3 para5 pick"]}
+    title = {"clean": "clean", "combo": "combined attack", "paraphrase A": "paraphrase A (in-sample prompt)", "paraphrase B": "paraphrase B (held-out prompt)"}
+    fig, ax = plt.subplots(2, 2, figsize=(8, 4.4), sharex=True)
+    for a, cond in zip(ax.ravel(), want):
+        rows = {r["method"]: r for r in allres if r["floor"] == 20 and r["cond"] == cond}
+        for k, m in enumerate(want[cond]):
+            r, c = rows[m], f"C{k}"
+            a.plot(NS, [r["res"][str(N)]["auroc"] for N in NS], "o-", color=c, ms=3.5, lw=1.3, label=m)
+        if cond.startswith("paraphrase"):  # one grey band: the mean of the series' own bands (they differ by < 0.1 at every N)
+            lo = [np.mean([rows[m]["res"][str(N)]["null_lo"] for m in want[cond]]) for N in NS]
+            hi = [np.mean([rows[m]["res"][str(N)]["null_hi"] for m in want[cond]]) for N in NS]
+            a.fill_between(NS, lo, hi, color="grey", alpha=0.22, lw=0, zorder=0)
         a.set_xscale("log")
-        a.set_xlabel("functions pooled N")
-        a.set_title(cond + " (floor 20)")
-        a.axhline(0.5, color="lightgrey", lw=0.6, ls="--")
-        a.legend(frameon=False, fontsize=5.5, loc="lower right")
-    ax[0].set_ylabel("AUROC vs pooled human sets (dotted: Gaussian prediction)")
+        a.set_title(title[cond], fontsize=9)
+        a.axhline(0.5, color="grey", lw=0.6, ls="--")
+        h, l = a.get_legend_handles_labels()
+        if cond.startswith("paraphrase"):
+            h.append(Patch(color="grey", alpha=0.3))
+            l.append("chance band (label exchanged)")
+        a.legend(h, l, frameon=cond.startswith("paraphrase"), framealpha=0.9, edgecolor="none", fontsize=6.3, loc="lower right")
+        a.set_ylim(0.0 if cond.startswith("paraphrase") else 0.5, 1.02)
+        a.tick_params(labelsize=8)
+    for a in ax[1]:
+        a.set_xlabel("functions pooled N", fontsize=9)
+    for a in ax[:, 0]:
+        a.set_ylabel("AUROC vs pooled human sets", fontsize=9)
     fig.tight_layout()
-    fig.savefig("results_ext/fig_m2_pooled.png", dpi=150)
+    fig.savefig("results_ext/fig_m2_pooled.png", dpi=170)
 
 
 if __name__ == "__main__":
