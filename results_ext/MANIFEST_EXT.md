@@ -11,3 +11,10 @@ Shared caches (built once): `python -m ext.prep_m1` (attacked texts, `results_ex
 | `results_ext/m1_ewd_floor{20,5}.md`, `m1_variants_floor{20,5}.md`, `fig_m1_frontier.png` | `python -m ext.m1_local m1_gen 8`, `python -m ext.m1_local m1_proxy 16` (rename outputs to `results_ext/raw/m1_gen.jsonl`, `m1_proxy.jsonl`), then `python -m ext.m1_eval` | `results_ext/raw/texts.jsonl.gz`, caches; Kaggle alternative: `ext/kaggle/m1m4` (never started) |
 | `results_ext/m3_gate.md` | `python -m ext.m3_gate > results_ext/m3_gate.md` | K1 samples, `k2c` paraphrases |
 | `results_ext/m4_heads.md` | `python -m ext.m4_local` (log-probs), `python -m ext.prep_m4`, `python -m ext.m4_eval > results_ext/m4_heads.md` | `k10`, `k10b` head samples |
+| `results_ext/c1_qwen_chat.md` | generation: `python ext/kaggle/mk_kernel.py c1` then `kaggle kernels push -p ext/kaggle/c1` (or `WM_DEVICE=mps python -m ext.c1_local`); log-probs: `ext/kaggle/c1lp` (or `python -m ext.c1_lp`, needs the Qwen weights locally); table: `python -m ext.c1_eval > results_ext/c1_qwen_chat.md` | `results_ext/raw/c1_*.jsonl.gz`, `c1_lp.jsonl` for the quality+robust rows |
+| `results_ext/m1_released_style.md` | inline script in SUMMARY follow-ups (paired CI of the released-EWD-style variant); variants come from `python -m ext.m1_eval` | `m1_gen.jsonl.gz`, `m1_proxy.jsonl.gz` |
+| `results_ext/m2_pooled.md` columns for the human null and token / pair units | same command as M2 (`python -m ext.m2`), rerun with `hu_mean`, `hu_sd`, `med_tokens`, `med_pairs` | caches |
+| `report/main_ext.tex`, `report/refs_ext.bib` | `cd report && tectonic main_ext.tex` | `results_ext/fig_m2_pooled.png` |
+
+Raw generations with key, delta and model per record: `results_ext/raw/c1_*.jsonl.gz`. The K1 / K10 samples of the earlier report remain in `results/raw/` of the main checkout (inventory: `INVENTORY.md`).
+Uncompressed `m1_gen.jsonl`, `m1_proxy.jsonl` and `c1_*.jsonl` are git-ignored; regenerate with `gunzip -k`.
