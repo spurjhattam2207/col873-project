@@ -94,3 +94,13 @@ Primary variant fixed in advance: Shannon entropy of the generator (OpenCoder-1.
 * With-prompt upper bound (labelled as such): KGW d3 clean 0.780 vs 0.742 plain (+0.04), d2 0.767 vs 0.691, norm:all 0.779 vs 0.705; it does not help under the combined attack (KGW d3 0.640 vs 0.638). So the code path works (alignment and weights are right) and the information that helps is the prompt, which a realistic detector does not have.
 * Human FPR at z > 4: 0.0% for every weighting.
 Interpretation: weighting by the entropy of the scored code alone does not help here, because HumanEval completions are short, strongly constrained and the generator's entropy on them is dominated by a few uncertain positions that the dedupe already thins; entropy-weighting also shrinks the effective sample size, which hurts the picks (their z is built on many modestly green pairs). We therefore did not add EWD to the pooling in M2.
+
+---
+
+## C1: Qwen2.5-Coder-1.5B-Instruct with the chat template (status: partial, quality+robust pending the log-prob kernel)
+
+Table: `c1_qwen_chat.md`; code `ext/gen.py`, `ext/kaggle/c1/driver.py`, `ext/c1_eval.py`. Raw generations with model, key, delta, gamma, h and output vocab per record: `results_ext/raw/c1_{base,kgw_d2,kgw_d3}.jsonl.gz` (one record per problem, 5 samples). Run on Kaggle (T4 x2, fp16, one process per GPU, resumable JSONL), after about 3 h in the queue. This replaces the base-model Qwen cell flagged in review. Chat template with the assistant turn prefilled with a code fence plus the problem prompt (same stop words, completion-only scoring); output vocabulary 151936.
+
+* pass@1: unwatermarked 67.9, KGW d2 61.7, KGW d3 52.0. Syntax error rate 0.1%, 0.0%, 0.7% (the earlier raw-prompt harness gave 11 to 14% pass@1 with this model, so the chat template fixes the deviation).
+* Floor 20, unselected AUROC vs human: d2 clean 0.660 [0.615, 0.708], combo 0.529 [0.479, 0.579]; d3 clean 0.748 [0.704, 0.791], combo 0.601 [0.551, 0.650]. Floor 5: d2 0.668 / 0.540, d3 0.759 / 0.613. Human FPR at z > 4: 0.0%.
+* Best-of-5 robust pick vs unselected (paired, floor 20): d2 clean +0.048 [+0.028, +0.069], combo +0.104 [+0.083, +0.126], pass@1 61.7 to 58.5; d3 clean +0.040 [+0.017, +0.065], combo +0.105 [+0.088, +0.125], pass@1 52.0 to 49.4. The selection gain therefore replicates on a second model family, with a combo gain comparable to OpenCoder's (+0.12 at k = 10).

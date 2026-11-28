@@ -40,7 +40,8 @@ class Prog:
 def main():
     human = {a: [[rec(C.split_program(C.attack(a, p["prompt"] + "\n" + p["canonical"]), p["entry"]))] for p in probs] for a in ("identity", "combo")}
     LP = {}
-    for l in open("results_ext/raw/c1_lp.jsonl"):
+    import os
+    for l in (open("results_ext/raw/c1_lp.jsonl") if os.path.exists("results_ext/raw/c1_lp.jsonl") else []):
         r = json.loads(l)
         LP.setdefault(r["key"], np.full((n, 5), np.nan))[int(r["id"].split("/")[1]), r["j"]] = r["lp"]
     out = ["# C1: Qwen2.5-Coder-1.5B-Instruct with the chat template (HumanEval, 5 samples per problem, T = 0.2, top-p 0.95, 512 new tokens, KGW gamma 0.5, h = 1, default key)\n",
@@ -68,8 +69,10 @@ def main():
                 S[a] = np.array([[z(rec(C.split_program(C.attack(a, evalgen.code_only("humaneval", probs[i], R["comps"][i][j])), probs[i]["entry"])), floor)
                                   for j in range(5)] for i in range(n)])
             rob = np.minimum(S["identity"], S["combo"])
-            keep = np.argsort(-LP[c], 1)[:, :3]
-            picks = {"unselected": None, "robust": rob.argmax(1), "quality+robust": np.array([keep[i][rob[i, keep[i]].argmax()] for i in range(n)])}
+            picks = {"unselected": None, "robust": rob.argmax(1)}
+            if c in LP:
+                keep = np.argsort(-LP[c], 1)[:, :3]
+                picks["quality+robust"] = np.array([keep[i][rob[i, keep[i]].argmax()] for i in range(n)])
             pos = {}
             for name, p in picks.items():
                 pos[name] = {a: [S[a][i] if p is None else S[a][i, p[i]] for i in range(n)] for a in S}
