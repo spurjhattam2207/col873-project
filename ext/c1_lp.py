@@ -17,7 +17,7 @@ if os.path.exists("results_ext/raw/c1_lp.jsonl"):
 byid = {p["id"]: p for p in C.probs()}
 with open("results_ext/raw/c1_lp.jsonl", "a") as f:
     for c in ("kgw_d2", "kgw_d3"):
-        for r in map(json.loads, open(f"results_ext/raw/c1_{c}.jsonl")):
+        for r in C.read_gz(f"results_ext/raw/c1_{c}.jsonl.gz"):
             pre = tok(gen.build_prefix(tok, byid[r["id"]]["prompt"], True), add_special_tokens=False)["input_ids"]
             for j, s in enumerate(r["samples"]):
                 if (c, r["id"], j) in done:

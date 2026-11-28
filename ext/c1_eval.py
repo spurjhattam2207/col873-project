@@ -51,7 +51,7 @@ def main():
     base = {}
     rows = {}
     for c in CELLS:
-        by = {r["id"]: r["samples"] for r in map(json.loads, open(f"results_ext/raw/c1_{c}.jsonl"))}
+        by = {r["id"]: r["samples"] for r in C.read_gz(f"results_ext/raw/c1_{c}.jsonl.gz")}
         comps = [by[p["id"]] for p in probs]
         sc = json.load(open(f"results_ext/raw/c1_{c}_scores.json"))
         rows[c] = dict(comps=comps, passed=np.array(sc["passed"], float), syn=np.array(sc["syntax"], float))
