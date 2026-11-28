@@ -19,7 +19,9 @@ VARIANTS = {"plain": None,
             "EWD, proxy codegen-350M, Shannon": ("proxy", "H"),
             "EWD, proxy codegen-350M, spike": ("proxy", "SE"),
             "with prompt (upper bound), Shannon": ("gen", "Hp"),
-            "with prompt (upper bound), spike": ("gen", "SEp")}
+            "with prompt (upper bound), spike": ("gen", "SEp"),
+            "released-EWD style: spike, min-shifted, with prompt": ("gen", "SEp", "min"),
+            "spike, min-shifted, no prompt": ("gen", "SE", "min")}
 PRIMARY = "EWD, generator, Shannon (primary)"
 METHODS = [("kgw_d1.0", "kgw"), ("kgw_d2.0", "kgw"), ("kgw_d3.0", "kgw"), ("knorm_d3.0", "norm:struct"), ("knorm_d3.0", "norm:all")]
 COND = ["identity", "black", "rename", "strip", "combo"]
@@ -38,6 +40,8 @@ def zfun(var, det, floor):
         if arr is None:
             return float("nan")
         w = np.asarray(arr[src[1]], float)
+        if len(src) > 2 and len(w):
+            w = w - w.min()  # the released EWD detector subtracts the minimum spike entropy of the scored text
         k = int(rec[det][2].max()) + 1 if len(rec[det][2]) else 0
         if len(w) < k:
             w = np.concatenate([w, np.full(k - len(w), w.mean() if len(w) else 1.0)])

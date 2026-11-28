@@ -32,16 +32,20 @@ def curve(wm, hu, det, floor, seed=0):
     rng = np.random.default_rng(seed)
     res = {}
     for N in NS:
-        zw, zh = [], []
+        zw, zh, tk, npair = [], [], [], []
         for _ in range(B):
             ps = rng.choice(n, N, replace=False)
-            gw = pool.pooled_counts([wm[p][rng.integers(len(wm[p]))] for p in ps], det)
+            rw = [wm[p][rng.integers(len(wm[p]))] for p in ps]
+            gw = pool.pooled_counts(rw, det)
             gh = pool.pooled_counts([hu[p][0] for p in ps], det)
             zw.append(pool.z_of(*gw, floor))
             zh.append(pool.z_of(*gh, floor))
+            tk.append(sum(r["ntok"] for r in rw if r is not None))
+            npair.append(gw[1])
         zw, zh = np.array(zw), np.array(zh)
         thr = np.quantile(zh, 0.99)
-        res[N] = dict(auroc=C.auroc(zw, zh), fpr4=float((zh > 4).mean()), tpr1=float((zw > thr).mean()), thr=float(thr), mean_zw=float(zw.mean()))
+        res[N] = dict(hu_mean=float(zh.mean()), hu_sd=float(zh.std()), med_tokens=float(np.median(tk)), med_pairs=float(np.median(npair)),
+                      auroc=C.auroc(zw, zh), fpr4=float((zh > 4).mean()), tpr1=float((zw > thr).mean()), thr=float(thr), mean_zw=float(zw.mean()))
     a1 = res[1]["auroc"]
     for N in NS:
         res[N]["gauss"] = Phi.cdf(np.sqrt(N) * Phi.inv_cdf(min(max(a1, 1e-6), 1 - 1e-6)))
@@ -121,7 +125,7 @@ def main():
                      "Caveat: there are only 164 problems, so the sets for N >= 20 overlap heavily and the 1000 draws are far from independent; for N = 100 two draws share about 61 problems on average. "
                      "The values are point estimates over draws, not bootstrap intervals over problems. For the paraphrase conditions (floor 20) the `chance band` is the 2.5 to 97.5 percentile of AUROC when the watermark label is exchanged at random between each problem's two texts (20 exchanges, 300 draws each): an AUROC inside it is indistinguishable from chance at that N.\n"]
     for floor in (20, 5):
-        L += [f"\n## Floor {floor}\n", "| condition | method | N | AUROC | Gauss | chance band (paraphrase only) | human FPR z>4 | TPR at 1% FPR | threshold |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
+        L += [f"\n## Floor {floor}\n", "| condition | method | N | AUROC | Gauss | chance band (paraphrase only) | human z mean (sd over draws) | human FPR z>4 | TPR at 1% FPR | threshold | median tokens / distinct pairs |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
         for cond, lab, wm, hu, det in specs(floor):
             r = curve(wm, hu, det, floor)
             if cond.startswith("paraphrase") and floor == 20:
@@ -130,7 +134,7 @@ def main():
             allres.append(dict(floor=floor, cond=cond, method=lab, res={str(k): v for k, v in r.items()}))
             for N in NS:
                 x = r[N]
-                L.append(f"| {cond} | {lab} | {N} | {x['auroc']:.3f} | {x['gauss']:.3f} | {('[%.2f, %.2f]' % (x['null_lo'], x['null_hi'])) if 'null_lo' in x else ''} | {100 * x['fpr4']:.1f}% | {100 * x['tpr1']:.1f}% | {x['thr']:.2f} |")
+                L.append(f"| {cond} | {lab} | {N} | {x['auroc']:.3f} | {x['gauss']:.3f} | {('[%.2f, %.2f]' % (x['null_lo'], x['null_hi'])) if 'null_lo' in x else ''} | {x['hu_mean']:+.2f} ({x['hu_sd']:.2f}) | {100 * x['fpr4']:.1f}% | {100 * x['tpr1']:.1f}% | {x['thr']:.2f} | {x['med_tokens']:.0f} / {x['med_pairs']:.0f} |")
             print(floor, cond, lab, " ".join(f"{r[N]['auroc']:.2f}" for N in NS), flush=True)
     open("results_ext/m2_pooled.md", "w").write("\n".join(L) + "\n")
     json.dump(allres, open("results_ext/m2_pooled.json", "w"))
