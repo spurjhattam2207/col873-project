@@ -35,3 +35,19 @@ assignments (AST def-use check), three unused assignments inserted into the entr
 * Human FPR at z > 4 is 0.0% in every cell (unattacked human code).
 
 Interpretation: against purely mechanical edits (formatter, renaming, dead code) the selection gain survives unchanged; the failure of selection on rewriting (paraphrase) is therefore a property of rewriting, not of selection overfitting to its three simulated attacks. Caveat: held-out here means unseen edits of the same kind (token-level surface changes), and swap is nearly vacuous on short HumanEval functions.
+
+---
+
+## M2: author-level pooled detection (status: done; run before M1 finished because it needs no GPU, M1 is still waiting on forward passes)
+
+Tables: `m2_pooled.md` (both floors, N in 1,2,5,10,20,50,100), `m2_pooled.json`; figure `fig_m2_pooled.png`. Code: `ext/pool.py` (N=1 equals the per-function z, tested), `ext/m2.py`.
+EWD pooling is not included yet (depends on M1). Human FPR at z > 4 is 0.0% at every N and condition (floor 20), for the human sets of the same N problems.
+
+* Clean and combo, KGW d1, d2, d3, KGW-norm struct d3, and their best-of-10 robust / quality+robust picks: pooled AUROC reaches 1.00 by N = 20 (d2, d3, picks) to N = 100 (unselected d1 under combo: 0.57 at N=1, 0.79 at N=20, 1.00 at N=100).
+  TPR at the 1% FPR threshold is 1.00 at N = 100 everywhere except unselected KGW d1 / d2 under combo (0.93 / 0.99).
+* The Gaussian prediction Phi(sqrt(N) Phi^-1(AUROC_1)) matches KGW within about 0.03 at every N (e.g. d3 clean N=5: 0.96 observed vs 0.93). KGW-norm struct is better than predicted (N=5: 0.84 vs 0.69; N=20: 0.96 vs 0.84): its single-function AUROC is depressed by many z = 0 floor cases that vanish once functions are pooled.
+* Paraphrase A (prompt A, in-sample for the selection): KGW d3 with 5 unselected samples 0.79 at N=20 and 0.98 at N=100 (TPR at 1% FPR 80%); robust5 pick 0.82 and 1.00 (TPR 94%); KGW-norm struct d3 robust5 pick 0.85 and 1.00 (TPR 96%). KGW d2 unselected one sample: 0.61 at N=100, TPR 3%.
+* Paraphrase B (held out, prompt B, temperature 0.7): **no detection for KGW d3**: unselected first sample 0.55 and robust5 pick 0.74 at N=100, both inside the chance band ([0.03, 0.81] and [0.05, 0.97]). KGW-norm struct d3 para5 pick (selected on prompt-A paraphrase) is the exception: 0.79 at N=20 (inside the band [0.29, 0.71] upper edge 0.71, just outside) and 0.98 at N=100 (band [0.05, 0.93]), TPR 66%; its robust5 pick 0.79 at N=100 is inside the band.
+* Chance band: with 164 problems the pooled sets overlap, so at N >= 50 a small chance difference between the two groups is resolved and AUROC wanders far from 0.5 (the permutation band widens to [0.03, 0.81] at N = 100). Paraphrase B AUROCs such as 0.36 (KGW d3 para5 pick, N=100) are inside that band and mean nothing. Only values outside the band are evidence.
+
+Interpretation: author-level pooling turns a weak per-function signal into a reliable test within 20 functions for clean and mechanically attacked code, and within about 100 for in-sample paraphrase; against a held-out paraphrase it works only for the KGW-norm picks selected with paraphrase feedback, and only at N close to 100 (the maximum our 164 problems support), which also makes that number the least trustworthy one here (sets overlap by about 60%).

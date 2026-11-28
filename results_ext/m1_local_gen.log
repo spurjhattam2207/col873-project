@@ -1,0 +1,49 @@
+m1_gen todo 12405
+<unknown>:36: SyntaxWarning: "\p" is an invalid escape sequence. Such sequences will not work in the future. Did you mean "\\p"? A raw string is also an option.
+[transformers] `torch_dtype` is deprecated! Use `dtype` instead!
+W1128 13:53:41.089000 86341 .venv/lib/python3.14/site-packages/torch/distributed/elastic/multiprocessing/redirects.py:35] NOTE: Redirects are currently not supported in MacOs.
+Loading weights:   0%|          | 0/219 [00:00<?, ?it/s]Loading weights:   0%|          | 1/219 [00:00<02:07,  1.71it/s]Loading weights:  33%|███▎      | 73/219 [00:00<00:01, 138.62it/s]Loading weights:  50%|█████     | 110/219 [00:01<00:00, 121.84it/s]Loading weights:  62%|██████▏   | 135/219 [00:01<00:00, 117.55it/s]Loading weights:  71%|███████   | 155/219 [00:01<00:00, 120.57it/s]Loading weights:  79%|███████▉  | 173/219 [00:01<00:00, 115.78it/s]Loading weights:  86%|████████▌ | 188/219 [00:01<00:00, 109.74it/s]Loading weights:  92%|█████████▏| 202/219 [00:01<00:00, 107.30it/s]Loading weights:  98%|█████████▊| 215/219 [00:02<00:00, 93.70it/s] Loading weights: 100%|██████████| 219/219 [00:02<00:00, 103.52it/s]
+Warning: You are sending unauthenticated requests to the HF Hub. Please set a HF_TOKEN to enable higher rate limits and faster downloads.
+m1_gen 0 12405 3 s
+m1_gen 160 12405 41 s
+m1_gen 320 12405 78 s
+m1_gen 480 12405 120 s
+m1_gen 640 12405 162 s
+m1_gen 800 12405 206 s
+m1_gen 960 12405 251 s
+m1_gen 1120 12405 300 s
+m1_gen 1280 12405 342 s
+m1_gen 1440 12405 382 s
+m1_gen 1600 12405 431 s
+m1_gen 1760 12405 474 s
+m1_gen 1920 12405 520 s
+m1_gen 2080 12405 570 s
+m1_gen 2240 12405 618 s
+m1_gen 2400 12405 670 s
+m1_gen 2560 12405 729 s
+m1_gen 2720 12405 788 s
+m1_gen 2880 12405 843 s
+m1_gen 3040 12405 897 s
+m1_gen 3200 12405 952 s
+m1_gen 3360 12405 1007 s
+m1_gen 3520 12405 1061 s
+m1_gen 3680 12405 1121 s
+m1_gen 3840 12405 1176 s
+m1_gen 4000 12405 1229 s
+m1_gen 4160 12405 1296 s
+m1_gen 4320 12405 1328 s
+m1_gen 4480 12405 1349 s
+m1_gen 4640 12405 1374 s
+m1_gen 4800 12405 1396 s
+m1_gen 4960 12405 1422 s
+m1_gen 5120 12405 1452 s
+m1_gen 5280 12405 1488 s
+m1_gen 5440 12405 1527 s
+m1_gen 5600 12405 1568 s
+m1_gen 5760 12405 1610 s
+m1_gen 5920 12405 1658 s
+m1_gen 6080 12405 1704 s
+m1_gen 6240 12405 1754 s
+m1_gen 6400 12405 1801 s
+m1_gen 6560 12405 1846 s
+m1_gen 6720 12405 1900 s
