@@ -1,4 +1,4 @@
-"""Keyed partition inside a candidate set (idea B in PLAN.md).
+"""Keyed partition inside a candidate set.
 
 The head from headwm still says where to watermark (switch) and proposes candidates (its top-m
 logits). A keyed hash of (key, previous h tokens, token) then splits the candidates into green and
