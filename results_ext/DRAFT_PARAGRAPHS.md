@@ -34,3 +34,6 @@ The released EWD detector feeds the prompt together with the text to the model, 
 
 ## M2 key-permutation null (review round; now in main_ext.tex 5.5)
 Across 200 random keys the pooled human z is calibrated (mean -0.01 to -0.04, SD 0.96 to 1.00, none of 60,000 scores above 4 at N = 5, 20, 100), so the drift under the default key is a property of that key and the fixed-key FPR of 0 is not key luck. The default key lowers the human scores and flatters the AUROC: against the human z under random keys the watermarked sets reach 0.73, 0.95 and 1.00 at N = 20 (KGW delta 1, 2, 3, unselected), and a key-permutation test at p <= 0.01 detects 8%, 42% and 93% of them. Unwatermarked OpenCoder text is not flagged (at most 0.7% of sets); its AUROC of 0.61 to 0.85 against default-key human sets drops to 0.42 to 0.46 against the random-key null.
+
+## Model-aware detection (round 3; in main_ext2.tex as its own subsection)
+See `report/main_ext2.tex`, subsection "Model-aware detection"; numbers in SUMMARY round 3.

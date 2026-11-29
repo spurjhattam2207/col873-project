@@ -12,9 +12,21 @@ import sys
 import numpy as np
 
 from ext import common as C, core, m2
-from ext.m2_keys import green
 
 KEY = 15485863
+P = 2147483647
+
+
+def mix(x):
+    x = (x * 1103515245 + 12345) % P
+    x = (x * x + 0x9E3779B) % P
+    return (x * 69069 + 1) % P
+
+
+def green(prev, t, key):
+    """vectorised kgw green test (same as ext.m2_keys.green, checked there against ewd.kgw_pairs)."""
+    seed = mix((int(key) % P) + prev + 1)
+    return (mix(mix(t * 7919 + seed) + seed) % 100003) < 50001
 G0 = 0.5
 n = 164
 FLOORS = (20, 5)

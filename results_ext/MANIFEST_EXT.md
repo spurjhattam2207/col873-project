@@ -22,3 +22,10 @@ Uncompressed `m1_gen.jsonl`, `m1_proxy.jsonl` and `c1_*.jsonl` are git-ignored; 
 | `results_ext/m2_keys.md`, `m2_keys.json` | `python -m ext.m2_keys 300` | caches, `results_ext/raw/texts.jsonl.gz`, K1 samples (`base` cell for the unwatermarked control), log-probs for the picks |
 | `results_ext/fig_m2_pooled.png` (2x2, chance bands) | `python -m ext.m2_fig` (from `m2_pooled.json`) | `python -m ext.m2` |
 | Qwen weights for `ext.c1_lp` | `curl -L -C - -o /private/tmp/qwen_inst/model.safetensors https://hf-mirror.com/Qwen/Qwen2.5-Coder-1.5B-Instruct/resolve/main/model.safetensors` (+ config, tokenizer files), then `QWEN_DIR=/private/tmp/qwen_inst python -m ext.c1_lp` | hf-mirror was 14x faster than huggingface.co here |
+
+| `results_ext/raw/cv_topk.npz` (git-ignored, 131 MB), `cv_base_*.gz` | `python -m ext.cv_fwd 8` (Apple GPU, about 43 min) | `texts.jsonl.gz`, K1 `base` cell |
+| `results_ext/cv_detect_perfn.md`, `cv_detect_pooled.md` | `python -m ext.cv_eval perfn`, `python -m ext.cv_eval pooled` | `cv_topk.npz`, caches |
+| `results_ext/cv_select.md` | `python -m ext.cv_select` | same |
+| `results_ext/sel0.md` | `python -m ext.sel0` | `cv_base_*.gz` |
+| `results_ext/exact_p.md` | `python -m ext.exact_p` | caches |
+| `report/main_ext2.tex`, `report/refs_ext2.bib` | `cd report && tectonic main_ext2.tex` | figures above |
