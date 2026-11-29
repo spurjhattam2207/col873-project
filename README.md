@@ -2,7 +2,12 @@
 
 Watermarking code from a 1.5B model so the code still passes tests and the watermark survives black, ruff,
 comment stripping, renaming and paraphrasing. Spec: `PROJECTS-Trustworthy_LLMs-5-7.pdf`.
-Models: OpenCoder-1.5B-Instruct (main) and Qwen2.5-Coder-1.5B (transfer).
+Models: [OpenCoder-1.5B-Instruct](https://huggingface.co/infly/OpenCoder-1.5B-Instruct) (main),
+[Qwen2.5-Coder-1.5B](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B) and
+[Qwen2.5-Coder-1.5B-Instruct](https://huggingface.co/Qwen/Qwen2.5-Coder-1.5B-Instruct) (transfer).
+
+The report is [`report/main.pdf`](report/main.pdf) (build: `cd report && tectonic main.tex`). The first
+version of the report is tagged `v1-original-report`.
 
 ## What is here
 
@@ -19,15 +24,35 @@ Models: OpenCoder-1.5B-Instruct (main) and Qwen2.5-Coder-1.5B (transfer).
 - `third_party/CodeTracer`: vendored copy of the public CodeTracer repo (TimeLovercc/CodeTracer), unmodified.
   Our head follows its architecture and its straight-through idea; the stop words follow bigcode-evaluation-harness.
 
+## Extensions
+
+`ext/` holds the experiments added after the first report, `results_ext/` their tables, figures and compressed raw
+outputs. [`results_ext/MANIFEST_EXT.md`](results_ext/MANIFEST_EXT.md) gives the command for each output and
+[`results_ext/SUMMARY.md`](results_ext/SUMMARY.md) the numbers.
+
+- Pooled (author-level) detection: `ext/m2.py`, with a key-permutation null over 200 random keys in
+  `ext/m2_keys.py` and the same test on paraphrased sets in `ext/para_keys.py`.
+- Model-aware detector: `ext/cv_fwd.py` stores the generator's top-64 next-token probabilities, `ext/cv_eval.py`
+  scores z_cv = sum(x - G) / sqrt(sum G(1 - G)), where G is the expected green mass at each position. It needs the
+  generator's weights and the function header; under a random key it stays calibrated whatever G is.
+  `ext/cv_select.py` uses it for best-of-k selection.
+- Exact binomial p-values (`ext/exact_p.py`), selection on unwatermarked samples (`ext/sel0.py`), held-out
+  mechanical attacks (`ext/c2_*.py`), entropy-weighted detection (`ext/m1_*.py`), Qwen2.5-Coder-Instruct with the
+  chat template (`ext/c1_*.py`, kernels in `ext/kaggle/`).
+
 ## Trained heads
 
-The RL heads and the SFT head are on Hugging Face at `spurjhattam2207/col873-code-watermark-heads` (model card in `hf/README.md`, upload script `scripts/hf_upload.py`). The repository is private until the team makes it public.
+The RL heads and the SFT head are on Hugging Face at
+[`spurjhattam2207/col873-code-watermark-heads`](https://huggingface.co/spurjhattam2207/col873-code-watermark-heads) (model card in `hf/README.md`, upload script `scripts/hf_upload.py`). The repository is private until the team makes it public.
 
 ## Install and test
 
     python -m venv .venv && . .venv/bin/activate
-    pip install -r requirements.txt
-    python -m pytest tests -q
+    pip install -r requirements.txt -r ext/requirements_ext.txt
+    python -m pytest -q
+
+`pytest.ini` limits collection to `tests/` and `ext/tests/` (54 tests); the vendored CodeTracer tests need extra
+packages and are not run.
 
 ## Detect
 
@@ -40,7 +65,7 @@ one used in the experiments; a different key gives a null result on watermarked 
 
 ## Reproduce
 
-See `results/MANIFEST.md`. Raw generations and per-sample scores (`results/raw/`) are large and not tracked; the
+See `results/MANIFEST.md` and `results_ext/MANIFEST_EXT.md`. Raw generations and per-sample scores (`results/raw/`) are large and not tracked; the
 kernels in `kaggle/` regenerate them (`python scripts/make_pkg_kernel.py <dir>`, then `kaggle kernels push`).
 Tokens for Kaggle or Hugging Face are read from `~/.kaggle/` and the environment, never from the repo.
 
