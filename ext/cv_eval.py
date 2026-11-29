@@ -30,7 +30,7 @@ def green(prev, t, key):
 G0 = 0.5
 n = 164
 FLOORS = (20, 5)
-NKEY = 100
+NKEY = 200
 pairs, index = core.load()
 
 
@@ -131,7 +131,7 @@ def per_function():
                 print(f"| {lab} | {a} | {f(au[None])} | {f(au['np'])} | {f(au['p'])} | {g(dif['np'])} | {g(dif['p'])} | {fpr} |", flush=True)
 
 
-def pooled(B=200, NS=(5, 20, 100), floor=20):
+def pooled(B=300, NS=(5, 20, 100), floor=20):
     """identity text; per text and key precompute (code, d, v) so a pooled set is a union over codes."""
     bidx = json.load(gzip.open("results_ext/raw/cv_base_index.json.gz", "rt"))
     rng = np.random.default_rng(0)
@@ -162,7 +162,7 @@ def pooled(B=200, NS=(5, 20, 100), floor=20):
 
     print(f"\n## Pooled (author level), clean text, floor {floor}, {B} draws per N, {NKEY}-key permutation null\n")
     print("`AUROC` vs the human sets under the default key; `AUROC vs key null` vs the human pooled z under the random keys; "
-          "`TPR p<=0.01` = share of sets whose default-key z exceeds that of all but 1% of the random keys (min p = 1/101).\n")
+          "`TPR p<=0.01` = share of sets whose default-key z exceeds that of all but 1% of the random keys (min p = 1/201).\n")
     print("| N | set | stat | AUROC | AUROC vs key null | TPR p<=0.01 | human mean / SD over keys | human FPR p<=0.01 |\n|---|---|---|---|---|---|---|---|")
     for N in NS:
         res = {}

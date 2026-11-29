@@ -29,3 +29,4 @@ Uncompressed `m1_gen.jsonl`, `m1_proxy.jsonl` and `c1_*.jsonl` are git-ignored; 
 | `results_ext/sel0.md` | `python -m ext.sel0` | `cv_base_*.gz` |
 | `results_ext/exact_p.md` | `python -m ext.exact_p` | caches |
 | `report/main_ext2.tex`, `report/refs_ext2.bib` | `cd report && tectonic main_ext2.tex` | figures above |
+| `results_ext/para_keys.md` | `python -m ext.para_keys` | `results/raw/k2*/`, caches |
